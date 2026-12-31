@@ -23,9 +23,30 @@ Start with the antenna, feed line and filter. A low-noise amplifier (LNA) near t
 
 A decibel is a ratio. For powers use 10 log₁₀(P₂/P₁). For voltages across the same impedance use 20 log₁₀(V₂/V₁). Doubling the voltage gives four times the power, about +6.02 dB. A dBm measurement refers to 1 mW. A digital full-scale reading in dBFS refers to the converter or a chosen digital normalization. Working backward to antenna power would require calibration at the actual frequency and gain.
 
-On the dual SAWbird, the two filtered paths are separate. A bias tee carries DC and RF on the same coax. See the [manufacturer's data sheet](https://www.nooelec.com/store/downloads/dl/file/id/116/product/0/sawbird_ads_b_datasheet_revision_1.pdf) and the [V3 user guide](https://www.rtl-sdr.com/rtl-sdr-blog-v-3-dongles-user-guide/). Airscribe starts in simulation. Use bias only with a compatible unpowered load. The on-screen state reports a driver request, with no measurement of actual LNA current.
+On the dual SAWbird, the two filtered paths are separate. A bias tee carries DC and RF on the same coax. See the [manufacturer's data sheet](https://www.nooelec.com/store/downloads/dl/file/id/116/product/0/sawbird_ads_b_datasheet_revision_1.pdf) and the [V3 user guide](https://www.rtl-sdr.com/rtl-sdr-blog-v-3-dongles-user-guide/). Airscribe starts with a source chooser and both radios stopped. Live reception defaults to bias on for both paths. Use bias only with a compatible unpowered load. For external power, turn both settings off before starting or use `--live --no-bias`. The on-screen state reports a driver request, with no measurement of actual LNA current.
 
 **A practical experiment.** When both bias tees are enabled and Auto is selected, Airscribe briefly tunes both radios to 1090 MHz at equal gain. The UAT filter should reject most of that energy. If the second device measures more than four times the power of the first, the app swaps assignments. That is about 6 dB. Index order is the fallback. This comparison is a heuristic for the filtered setup, so verify it with actual traffic.
+
+## Choosing a gain mode
+
+Imagine a distant aircraft just above the noise and a nearby transponder whose pulses drive the converter to its limits. Increasing gain can help the first and distort the second. The right setting can change as an aircraft passes, and the two channels can need quite different settings. A quiet sky alone tells us little about gain.
+
+**Manual.** Set a fixed tuner gain. This is the easiest way to compare two antennas or measure a change to the front end. In RF analysis, switching directly from Airscribe AGC to Manual captures the current gain step. Watch the mean level, peak trace, clip fraction and valid message rate together.
+
+**RTL AGC.** The tuner controls its gain internally. Airscribe uses the tuner gain mode in [librtlsdr](https://github.com/osmocom/rtl-sdr/blob/master/include/rtl-sdr.h) and leaves the RTL2832 digital AGC alone. The app does not know the instantaneous analog gain in this mode. A preamplified installation can show a dramatically higher noise floor and persistent clipping. Once the ADC has saturated, scaling the resulting samples down cannot restore the missing pulse shape.
+
+**Airscribe AGC.** The default is a slow software controller per channel. It changes analog tuner gain through the manual interface. The 1090ES path starts at 20.7 dB and the UAT path at 28.0 dB. After tuning, the controller skips eight measurement windows for settling. Each subsequent window covers about 32 ms of samples.
+
+| Evidence within a group of 64 windows | Response |
+| --- | --- |
+| At least 3 windows with 0.05% or more clipped sample pairs | Step down as soon as the third qualifies |
+| At least 16 windows with mean power above −22 dBFS | Step down as soon as the sixteenth qualifies |
+| At least 56 windows below −30 dBFS and none reaching the clipping threshold | Step up at the end of the group |
+| Anything else | Hold gain |
+
+An adjustment starts a new settling period. The gap between the thresholds keeps the gain from reversing direction in response to small fluctuations. These thresholds are initial engineering choices in [gain.rs](../src/gain.rs). They measure total input power and clipping. A sustained interferer can therefore reduce the gain even if there are no aircraft. Airscribe never uses a lack of decoded messages as a reason to increase gain.
+
+**Try it.** Open RF analysis with live reception running. Observe one channel for a minute on Airscribe AGC. Freeze it with Manual and reduce gain by one step. Which trace moves first? Compare the noise floor, clipped fraction and message rate. Try RTL AGC briefly and switch back if clipping rises. Repeat under similar traffic conditions. Two short packet counts from different times cannot establish which mode is more sensitive.
 
 ## Tuning, sampling and aliasing
 

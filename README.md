@@ -6,32 +6,53 @@ A native Rust receiver and teaching instrument for ADS-B on two data links, 1090
 
 ## Run
 
-Use a current stable Rust toolchain. The default starts two simulated I/Q streams and leaves USB devices alone.
+Use a current stable Rust toolchain. `cargo run --release` opens the source chooser. Nothing opens the radios until you choose **Start Live**. **Start Simulation** runs two offline I/Q streams. Close the chooser to read the Field Guide with both channels stopped.
 
-```sh
-cargo run --release
-```
+![Source chooser and live receiver defaults](docs/receivers.png)
 
-For two bias-capable RTL-SDRs feeding the two output ports of an externally unpowered Nooelec SAWbird+ ADS-B, use
+**Live reception now defaults to both bias tees ON.** This assumes two bias-capable RTL-SDRs feeding an unpowered dual SAWbird+ ADS-B. Disable bias before starting if you use external power, a DC short or an incompatible load. To skip the dialog, choose the appropriate command.
 
-```sh
-cargo run --release -- --live --bias
-```
+| Source | Command |
+| --- | --- |
+| Offline simulation | `cargo run --release -- --simulation` |
+| Two RTL-SDRs powering the dual SAWbird | `cargo run --release -- --live` |
+| Live with both bias tees disabled | `cargo run --release -- --live --no-bias` |
 
 Live reception needs a local librtlsdr with bias-tee support. On macOS, Airscribe checks both Homebrew prefixes and then the system library search path. On the tested Apple Silicon Mac, the existing Homebrew installation worked.
 
-**Power matters.** Each side of this [dual SAWbird](https://www.nooelec.com/store/downloads/dl/file/id/116/product/0/sawbird_ads_b_datasheet_revision_1.pdf) takes bias power separately. Use bias only with a compatible load on that port and no other power source. The [RTL-SDR Blog V3 guide](https://www.rtl-sdr.com/rtl-sdr-blog-v-3-dongles-user-guide/) explains the bias supply and short-circuit risk. With external power, omit `--bias`. The software requests bias off on orderly shutdown, including Ctrl-C. A disconnected device, driver failure or forced process termination can prevent cleanup. The indicator reports driver configuration, without voltage or current sensing.
+**Power matters.** Each side of this [dual SAWbird](https://www.nooelec.com/store/downloads/dl/file/id/116/product/0/sawbird_ads_b_datasheet_revision_1.pdf) takes bias power separately. Use bias only with a compatible load on that port and no other power source. The [RTL-SDR Blog V3 guide](https://www.rtl-sdr.com/rtl-sdr-blog-v-3-dongles-user-guide/) explains the bias supply and short-circuit risk. The software requests bias off on orderly shutdown, including Ctrl-C. A disconnected device, driver failure or forced process termination can prevent cleanup. The indicator reports driver configuration, without voltage or current sensing.
 
-**Receivers** provides the same controls inside the app. Select bias separately for each side **before** starting live reception. Once live, gain, correction and power changes apply immediately. Device order takes effect at restart. Stop & power down releases both radios. Changing source clears the aircraft list, packet history and held frame.
+**Receivers** reopens the same chooser and per-channel controls. Review the bias setting for each side **before** starting live reception. Once live, gain, correction and power changes apply immediately. Device order takes effect at restart. Stop & power down releases both radios. Changing source clears the aircraft list, packet history and held frame.
 
 * When both bias tees are requested, Auto compares 1090 MHz receive power at equal gain before opening the two streams. The SAWbird's 978 MHz path should strongly reject 1090 MHz. The heuristic assigns #1 to 1090 only if it has more than four times the power of #0. Otherwise #0 gets 1090. Without dual bias, Auto uses index order.
 * Use `--normal` or `--swap` to force #0 or #1 onto 1090 MHz. No EEPROM changes are needed. USB indices can change on reconnection.
 * For a headless check, append `--check 30`. For a timed graphical run with frame statistics, append `--benchmark 15`. Times are seconds including startup. FPS counts UI updates. The UI time measures the update function and excludes GPU presentation.
 
+## Gain and command-line options
+
+The chooser and CLI share defaults. Both channels use **Airscribe AGC** with zero frequency correction. 1090ES starts at 20.7 dB and UAT at 28.0 dB. Each controller adjusts the tuner in discrete steps as levels and clipping change. **Manual** holds a fixed setting. **RTL AGC** delegates gain to the tuner and can cause heavy clipping with a preamplifier. Watch the clip indicator in **RF analysis**. The [Field Guide](docs/receiver.md#choosing-a-gain-mode) explains the tradeoffs.
+
+| Option | Effect |
+| --- | --- |
+| `--agc` / `--tuner-agc` / `--no-agc` | Airscribe AGC, RTL tuner AGC or manual |
+| `--gain DB` | Manual gain from 0 to 49.6 dB, rounded to the nearest supported R820T step |
+| `--ppm N` | Integer frequency correction from −50 to +50 ppm |
+| `--bias` / `--no-bias` | Request bias power on or off |
+| `--normal` / `--swap` | Override automatic path assignment |
+| `--help` | Show startup options |
+
+The gain, AGC, correction and bias options apply to both radios. Append `-1090` or `-978` to change just one link. Options apply in order. Without a source flag these settings prefill the interactive chooser. Timed runs default to simulation and require `--live` for radio options.
+
+```sh
+cargo run --release -- --live --agc --gain-978 28 --ppm-1090 -2
+cargo run --release -- --live --no-bias --normal --no-agc --check 30
+cargo run --release -- --simulation --benchmark 15
+```
+
 ## Explore
 
 * **Overview** shows a north-up map with projected nautical-mile rings about the map center. The simulation starts at Nashville International. Live mode centers on the first decoded aircraft position. Drag, scroll or pinch to navigate and use Fit all to recenter. Select a plane or table row to follow its packets. A circle means course is unknown. Table rows can exist without a position. Positions expire after 45 seconds and tracks after 90 seconds.
-* **RF analysis** shows a 512-point Hann-windowed FFT, smoothed mean power, a falling peak trace, phosphor density and a waterfall for each radio. Hover for frequency and level. Adjust display limits, persistence or contrast. In simulation, change noise and attenuation. In live mode, try gain and frequency correction. Sync bit errors sets the allowable Hamming distance when searching for a UAT sync word.
+* **RF analysis** shows a 512-point Hann-windowed FFT, smoothed mean power, a falling peak trace, phosphor density and a waterfall for each radio. Hover for frequency and level. Adjust display limits, persistence or contrast. In simulation, change noise and attenuation. In live mode, select a gain mode for each band and drag or click the ppm value to change frequency correction. Sync bit errors sets the allowable Hamming distance when searching for a UAT sync word.
 * **Packet lab** keeps the newest 1,024 verified packets. Hover over the list to stabilize it, then select a frame. Space toggles Hold. Click a field to locate its first byte and highlight matching bits. Use the arrow buttons to move across the rest of the field. Select Preamble or Sync word to see acquisition timing. Change a bit to observe error detection or correction in a copy. Resume returns to incoming traffic. Sampling continues throughout.
 * **Field guide** opens an offline, searchable book. Select an antenna, explore the spectrum, move a 1090ES pulse, change the UAT carrier error or investigate aliasing. Pop out the guide to work alongside the receivers.
 
@@ -55,6 +76,7 @@ Each live channel has a dedicated USB owner and DSP worker with an eight-block b
 | Source | Purpose |
 | --- | --- |
 | [rtl.rs](src/rtl.rs), [engine.rs](src/engine.rs) | Native driver lifetime, radio controls and concurrent streams |
+| [gain.rs](src/gain.rs), [cli.rs](src/cli.rs) | Automatic gain decisions and startup options |
 | [dsp.rs](src/dsp.rs), [fec.rs](src/fec.rs) | Spectrum estimation, demodulation, validation and error correction |
 | [decode.rs](src/decode.rs), [traffic.rs](src/traffic.rs) | Message fields, position pairing and track state |
 | [sim.rs](src/sim.rs) | Generated traffic, modulation, channel noise and occasional correctable UAT errors |

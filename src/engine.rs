@@ -1,6 +1,7 @@
 use crate::{
     decode::*,
     dsp::*,
+    gain::{Adaptive, GainMode},
     rtl::{Radio, Tuning},
     sim::Sim,
 };
@@ -64,6 +65,7 @@ pub struct Stats {
     pub device: Option<u32>,
     pub actual: Option<Tuning>,
     pub error: Option<String>,
+    gain_request: Option<i32>,
 }
 pub struct Line {
     pub seconds: f32,
@@ -174,7 +176,7 @@ fn probe(stop: &AtomicBool) -> bool {
             1_090_000_000,
             2_000_000,
             Tuning {
-                bias: true,
+                mode: GainMode::Manual,
                 ..Tuning::default()
             },
         )?;
@@ -230,10 +232,22 @@ fn live(
         (move || -> Result<(), String> {
             let mut sequence = 0;
             while !stop.load(Ordering::Relaxed) {
-                let t = settings.lock().unwrap().tuning[i];
+                let mut t = settings.lock().unwrap().tuning[i];
+                if t.mode == GainMode::Adaptive && tuning.mode == GainMode::Adaptive {
+                    // The UI holds the seed gain. Only the DSP can request a new step.
+                    t.gain = feed
+                        .lock()
+                        .unwrap()
+                        .stats
+                        .gain_request
+                        .take()
+                        .unwrap_or(tuning.gain);
+                }
                 if t != tuning {
                     rx.configure(t)?;
-                    feed.lock().unwrap().stats.actual = Some(t);
+                    let mut f = feed.lock().unwrap();
+                    f.stats.actual = Some(t);
+                    f.stats.gain_request = None;
                     tuning = t;
                 }
                 let mut buf = pool.try_recv().unwrap_or_else(|_| vec![0u8; 32768]);
@@ -254,6 +268,8 @@ struct Processor<'a> {
     band: Band,
     feed: &'a Mutex<Feed>,
     demod: Demod,
+    agc: Adaptive,
+    previous: Option<Tuning>,
     fft: Spectrum,
     rate_start: Instant,
     received: usize,
@@ -267,6 +283,8 @@ impl<'a> Processor<'a> {
             band,
             feed,
             demod: Demod::new(band),
+            agc: Adaptive::default(),
+            previous: None,
             fft: Spectrum::new(),
             rate_start: Instant::now(),
             received: 0,
@@ -310,6 +328,16 @@ impl<'a> Processor<'a> {
             f.stats.candidates = self.demod.candidates;
             f.stats.level = 10. * (self.power / self.samples as f32 + 1e-12).log10();
             f.stats.clip = 100. * self.clipped as f32 / self.samples as f32;
+            if self.previous != f.stats.actual {
+                self.agc.reset();
+                self.previous = f.stats.actual;
+            }
+            if let Some(t) = f.stats.actual
+                && t.mode == GainMode::Adaptive
+                && f.stats.gain_request.is_none()
+            {
+                f.stats.gain_request = self.agc.observe(t.gain, f.stats.level, f.stats.clip);
+            }
             if self.rate_start.elapsed().as_secs_f32() >= 1. {
                 f.stats.rate = self.received as f32 / self.rate_start.elapsed().as_secs_f32() / 1e6;
                 self.received = 0;

@@ -14,7 +14,7 @@ What has to happen between a pulse arriving at an antenna and a track appearing 
 
 ## Using the guide in Airscribe
 
-Run `cargo run --release` for two repeatable simulated channels without hardware. The [receiver setup](../README.md#run) explains live reception. All experiments are receive-only.
+Run `cargo run --release -- --simulation` for two repeatable simulated channels without hardware. The [receiver setup](../README.md#run) explains live reception. All experiments are receive-only.
 
 Open **Field guide**. Search filters sections by heading and body text. Select a chapter to expand its sections. Use **A−** and **A+** to adjust text size. **Pop out** keeps the guide beside the receiver while you work. **Dock guide** returns it to the main window.
 

@@ -1,6 +1,6 @@
+use super::receiver::gain;
 use super::*;
 use crate::dsp::LEVELS;
-use crate::engine::Order;
 use std::collections::VecDeque;
 
 pub struct Display {
@@ -274,10 +274,6 @@ impl Scope {
     }
 }
 
-const GAINS: [i32; 29] = [
-    0, 9, 14, 27, 37, 77, 87, 125, 144, 157, 166, 197, 207, 229, 254, 280, 297, 328, 338, 364, 372,
-    386, 402, 421, 434, 439, 445, 480, 496,
-];
 impl App {
     pub fn channel(&mut self, ui: &mut Ui, r: Rect, i: usize, large: bool) {
         let p = panel(ui, r);
@@ -292,6 +288,7 @@ impl App {
             s.count = stats.packets;
             s.at = Instant::now();
         }
+        let actual = stats.actual;
         let error = stats.error.clone();
         let (level, clip, valid, candidates, drops) = (
             stats.level,
@@ -413,7 +410,7 @@ impl App {
                         });
                     } else {
                         ui.add_enabled_ui(self.engine.mode == Mode::Live, |ui| {
-                            gain(ui, &mut self.config.tuning[i])
+                            gain(ui, &mut self.config.tuning[i], actual)
                         });
                     }
                     if i == 1 {
@@ -502,84 +499,4 @@ impl App {
             },
         );
     }
-
-    pub fn receiver(&mut self, ctx: &Context) {
-        let mut open = true;
-        let mut action = None;
-        Window::new("Receivers")
-            .open(&mut open)
-            .collapsible(false)
-            .resizable(false)
-            .default_width(500.)
-            .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
-            .show(ctx, |ui| {
-                ui.spacing_mut().item_spacing = vec2(10., 10.);
-                ui.label("Two independent RTL-SDRs   /   SAWbird+ ADS-B");
-                ui.horizontal(|ui| {
-                    ui.label("Device order");
-                    ui.selectable_value(&mut self.config.order, Order::Auto, "Auto");
-                    ui.selectable_value(&mut self.config.order, Order::Normal, "#0 on 1090 MHz");
-                    ui.selectable_value(&mut self.config.order, Order::Swap, "#1 on 1090 MHz");
-                });
-                ui.label(
-                    "Order applies on start. Auto probes both paths when both bias tees are on.",
-                );
-                ui.colored_label(
-                    AMBER,
-                    "Bias tee supplies DC to the coax. Use only with compatible, unpowered loads.",
-                );
-                for (i, band) in BANDS.iter().enumerate() {
-                    ui.separator();
-                    let t = &mut self.config.tuning[i];
-                    ui.horizontal(|ui| {
-                        ui.colored_label(
-                            COLORS[i],
-                            format!("{}  ·  {} MHz", band.link(), band.mhz()),
-                        );
-                        ui.checkbox(&mut t.bias, "Bias tee");
-                        let f = self.engine.feeds[i].lock().unwrap();
-                        let s = &f.stats;
-                        if let Some(id) = s.device {
-                            ui.label(format!("RTL #{id}"));
-                        }
-                        if let Some(e) = &s.error {
-                            ui.colored_label(AMBER, e);
-                        } else if s.actual.is_some() {
-                            ui.label(format!("{:.3} MS/s   {:.3}% clip", s.rate, s.clip));
-                        }
-                    });
-                    gain(ui, t);
-                }
-                ui.separator();
-                ui.label(
-                    "Gain, correction and bias changes apply immediately during live reception.",
-                );
-                ui.horizontal(|ui| {
-                    if ui.button("Start / restart live").clicked() {
-                        action = Some(Mode::Live)
-                    }
-                    if ui.button("Simulation").clicked() {
-                        action = Some(Mode::Demo)
-                    }
-                    if ui.button("Stop & power down").clicked() {
-                        action = Some(Mode::Off)
-                    }
-                });
-            });
-        self.receiver_open = open;
-        if let Some(mode) = action {
-            self.restart(mode)
-        }
-    }
-}
-fn gain(ui: &mut Ui, t: &mut crate::rtl::Tuning) {
-    ui.horizontal(|ui| {
-        let mut index = GAINS.iter().position(|g| *g == t.gain).unwrap_or(0);
-        ui.label("Gain");
-        ui.add(Slider::new(&mut index, 0..=GAINS.len() - 1).show_value(false));
-        t.gain = GAINS[index];
-        ui.monospace(format!("{:4.1} dB", t.gain as f32 / 10.));
-        ui.add_space(8.);
-        ui.add(Slider::new(&mut t.ppm, -50..=50).suffix(" ppm"));
-    });
 }

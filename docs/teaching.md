@@ -1,6 +1,6 @@
 # From antenna to aircraft
 
-Run `cargo run --release`. All four experiments work offline. The simulator constructs messages, adds parity, modulates them and adds noise. It feeds the same DSP used with live radios. It simplifies timing and propagation, so expect cleaner waveforms than on the air.
+Run `cargo run --release -- --simulation`. All four experiments work offline. The simulator constructs messages, adds parity, modulates them and adds noise. It feeds the same DSP used with live radios. It simplifies timing and propagation, so expect cleaner waveforms than on the air.
 
 ## 1. Where does one bit live?
 
@@ -40,7 +40,7 @@ In **RF analysis**, change one setting at a time and record the receive rate, cl
 | Return attenuation to zero and increase noise | The floor rises. Some bursts still stand out on the peak trace. |
 | Toggle phosphor or change the 40 dB decay time | The display retains a different history. The decoder sees the same samples. |
 | Switch from dBFS/bin to dBFS/Hz | The vertical labels change. At 2 MS/s the Hann noise bandwidth is `1.5 × 2000000 / 512 = 5859.375 Hz`. Subtract about 37.68 dB to express the same estimate per Hz. |
-| In live mode, increase tuner gain gradually | Watch both clipping and valid packets. Loud nearby signals can saturate an amplified front end. |
+| In live mode, choose Manual and increase tuner gain gradually | Watch both clipping and valid packets. Loud nearby signals can saturate an amplified front end. |
 
 The bright line represents a smoothed mean of window powers. The thin line is a decaying peak. Phosphor brightness reflects how often FFT power visits a level at a frequency. Waterfall intensity blends mean and peak levels in dB to expose brief bursts. The calibrated readout is on the spectrum cursor. dBFS describes digital full scale and does not provide antenna power in dBm.
 

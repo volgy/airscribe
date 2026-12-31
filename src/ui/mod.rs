@@ -2,6 +2,7 @@ mod guide;
 mod lesson;
 mod map;
 mod packets;
+mod receiver;
 mod signal;
 
 use crate::{
@@ -204,7 +205,7 @@ impl App {
             display: Default::default(),
             page: 0,
             guide: Default::default(),
-            receiver_open: false,
+            receiver_open: mode == Mode::Off,
             filter: 0,
             byte: 0,
             lesson: Default::default(),

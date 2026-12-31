@@ -1,7 +1,9 @@
+mod cli;
 mod decode;
 mod dsp;
 mod engine;
 mod fec;
+mod gain;
 mod rtl;
 mod sim;
 mod traffic;
@@ -15,17 +17,6 @@ fn interrupted() -> bool {
     INTERRUPTED.load(Ordering::Relaxed)
 }
 
-const USAGE: &str =
-    "airscribe [--live [--bias] [--normal | --swap]] [--check SECONDS | --benchmark SECONDS]
-
-Default       Receive simulated I/Q without opening USB devices
---live        Receive both RTL-SDR channels
---bias        Enable both bias tees for the unpowered dual SAWbird
---normal      Assign RTL #0 to 1090 MHz and RTL #1 to 978 MHz
---swap        Assign RTL #1 to 1090 MHz and RTL #0 to 978 MHz
---check       Run headless and print reception statistics
---benchmark   Show the GUI and print update rates for a limited time";
-
 fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
@@ -37,39 +28,27 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Result<(), String> {
-    let mut args = std::env::args().skip(1);
-    let mut mode = Mode::Demo;
-    let mut settings = Settings::default();
-    let mut check = false;
-    let mut seconds = None;
-    while let Some(arg) = args.next() {
-        match arg.as_str() {
-            "--help" | "-h" => {
-                println!("{USAGE}");
-                return Ok(());
-            }
-            "--live" => mode = Mode::Live,
-            "--bias" => {
-                for t in &mut settings.tuning {
-                    t.bias = true
-                }
-            }
-            "--swap" if settings.order == Order::Auto => settings.order = Order::Swap,
-            "--normal" if settings.order == Order::Auto => settings.order = Order::Normal,
-            "--check" | "--benchmark" if seconds.is_none() => {
-                check = arg == "--check";
-                let n = args
-                    .next()
-                    .and_then(|v| v.parse::<u32>().ok())
-                    .filter(|&v| v > 0)
-                    .ok_or(USAGE)?;
-                seconds = Some(n);
-            }
-            _ => return Err(USAGE.into()),
-        }
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    if args.iter().any(|a| matches!(a.as_str(), "-h" | "--help")) {
+        println!("{}", cli::USAGE);
+        return Ok(());
     }
-    if mode == Mode::Demo && (settings.tuning[0].bias || settings.order != Order::Auto) {
-        return Err(USAGE.into());
+    let cli::Options {
+        mode,
+        settings,
+        seconds,
+        check,
+    } = cli::parse(args.into_iter())?;
+    if mode == Mode::Live {
+        for (band, t) in decode::BANDS.into_iter().zip(settings.tuning) {
+            eprintln!(
+                "{} MHz  bias {}  {:?} gain  {} ppm",
+                band.mhz(),
+                if t.bias { "ON" } else { "off" },
+                t.mode,
+                t.ppm
+            );
+        }
     }
     // Give the radio owners time to disable bias on terminal interrupts.
     ctrlc::set_handler(|| INTERRUPTED.store(true, Ordering::Relaxed)).map_err(|e| e.to_string())?;
@@ -95,6 +74,14 @@ fn run() -> Result<(), String> {
                 s.candidates,
                 s.packets
             );
+            if let Some(t) = s.actual {
+                println!(
+                    "  {}   {} ppm   bias {}",
+                    t.gain_label(),
+                    t.ppm,
+                    if t.bias { "on" } else { "off" }
+                );
+            }
             if let Some(e) = &s.error {
                 eprintln!("{e}");
                 failed = true;

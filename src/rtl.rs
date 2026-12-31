@@ -1,5 +1,6 @@
 //! One librtlsdr handle per acquisition thread. Load at runtime so the
 //! simulator also works on machines without SDR software.
+use crate::gain::GainMode;
 use libloading::Library;
 use std::ffi::c_void;
 
@@ -9,16 +10,26 @@ type Tune = unsafe extern "C" fn(Dev, u32) -> i32;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tuning {
+    pub mode: GainMode,
     pub gain: i32, // tenths of dB
     pub ppm: i32,
     pub bias: bool,
 }
+impl Tuning {
+    pub fn gain_label(self) -> String {
+        match self.mode {
+            GainMode::Tuner => "Tuner AGC".to_owned(),
+            _ => format!("{:?} {:.1} dB", self.mode, self.gain as f32 / 10.),
+        }
+    }
+}
 impl Default for Tuning {
     fn default() -> Self {
         Self {
+            mode: GainMode::Adaptive,
             gain: 280,
             ppm: 0,
-            bias: false,
+            bias: true,
         }
     }
 }
@@ -27,6 +38,7 @@ pub struct Radio {
     dev: Dev,
     close: unsafe extern "C" fn(Dev) -> i32,
     set_bias: Set,
+    set_gain_mode: Set,
     set_gain: Set,
     set_ppm: Set,
     read: unsafe extern "C" fn(Dev, *mut c_void, i32, *mut i32) -> i32,
@@ -70,12 +82,12 @@ impl Radio {
             let open = sym!("open", unsafe extern "C" fn(*mut Dev, u32) -> i32);
             let rate_fn = sym!("set_sample_rate", Tune);
             let center = sym!("set_center_freq", Tune);
-            let manual = sym!("set_tuner_gain_mode", Set);
             let reset = sym!("reset_buffer", unsafe extern "C" fn(Dev) -> i32);
             let mut rx = Self {
                 dev: std::ptr::null_mut(),
                 close: sym!("close", unsafe extern "C" fn(Dev) -> i32),
                 set_bias: sym!("set_bias_tee", Set),
+                set_gain_mode: sym!("set_tuner_gain_mode", Set),
                 set_gain: sym!("set_tuner_gain", Set),
                 set_ppm: sym!("set_freq_correction", Set),
                 read: sym!(
@@ -90,7 +102,6 @@ impl Radio {
             rx.dev = dev;
             check("Center frequency", center(dev, frequency))?;
             check("Sample rate", rate_fn(dev, rate))?;
-            check("Manual gain", manual(dev, 1))?;
             rx.configure(tuning)?;
             check("Reset buffer", reset(dev))?;
             Ok(rx)
@@ -104,7 +115,16 @@ impl Radio {
             if old.map(|o| o.bias) != Some(t.bias) {
                 check("Bias tee", (self.set_bias)(self.dev, t.bias.into()))?;
             }
-            if old.map(|o| o.gain) != Some(t.gain) {
+            // Tuner AGC is separate from the RTL2832 digital AGC.
+            let manual = t.mode != GainMode::Tuner;
+            let mode_changed = old.map(|o| o.mode != GainMode::Tuner) != Some(manual);
+            if mode_changed {
+                check(
+                    "Tuner gain mode",
+                    (self.set_gain_mode)(self.dev, manual.into()),
+                )?;
+            }
+            if manual && (mode_changed || old.map(|o| o.gain) != Some(t.gain)) {
                 check("Gain", (self.set_gain)(self.dev, t.gain))?;
             }
             if old.unwrap_or_default().ppm != t.ppm {

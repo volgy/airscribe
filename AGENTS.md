@@ -6,14 +6,14 @@ Keep this file concise and current. Update it alongside changes to lasting proje
 - ADS-B is the surveillance application. Use **1090ES** (1090 MHz) and **UAT** (978 MHz) for the data links in code, UI and documentation.
 - Keep both receivers independent and concurrent. Keep USB reads and DSP off the UI thread and bound the queues so the display stays responsive.
 - Preserve offline simulation through the same DSP and decoders as live reception. Clearly distinguish simulated data from live traffic.
-- Keep bias power opt-in per receiver. See the [hardware setup](README.md#run) before using `--live --bias`.
+- Start with the source chooser and no USB access. Keep CLI and dialog defaults shared. Live defaults to bias on for both SAWbird paths and per-channel Airscribe AGC. Preserve `--no-bias` and per-channel controls. See [hardware setup](README.md#run).
 - Keep Field Guide prose in the [Markdown chapters](docs/index.md) shared by GitHub and the offline reader. Keep interactive figures aligned with the [static plots](README.md#editing-the-field-guide).
 - Packaging is deferred. The application ID is `com.volgy.airscribe`.
 - Airscribe uses `GPL-3.0-only`. Preserve third-party license notices when distributing assets.
 
 ## Development
 
-Run `cargo run --release` for simulation. Check UI changes at the minimum window size and at the default size.
+Run `cargo run --release -- --simulation` for simulation. Check UI changes at the minimum window size and at the default size.
 
 For Rust changes, run `cargo fmt --check`, `cargo test --release` and `cargo clippy --release --all-targets -- -D warnings`.
 
