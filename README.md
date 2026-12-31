@@ -77,6 +77,20 @@ Mint identifies 1090ES and sky blue identifies UAT across the map, spectra, pack
 
 ![Packet Lab showing a simulated UAT burst](docs/packet-lab.png)
 
+## Centering the map
+
+Open **Overview → Map…** and choose a center. **Apply** updates the view. **Cancel** or Escape discards the edits.
+
+* **Auto** centers once on the first aircraft position of a live session. This is the aircraft's position, so enter the antenna coordinates if you want distances from the receiver. Simulation centers on Nashville International (KBNA).
+* **Lat / lon** accepts decimal degrees, latitude first. Use negative values for south and west.
+* **Place or address** searches the bundled cities and airports as you type. Try `Nashville`, `KBNA` or `BNA`. Select an airport to set a 3 NM radius. Use **Local** or **Region** for a wider view.
+
+For a partial street address, include the city or region and click **Search online**. Only this action sends the search text to [Photon](https://github.com/komoot/photon#demo-server), using [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) data. Review the match before applying it. The public server is for occasional queries and may be unavailable. Set `AIRSCRIBE_PHOTON_URL` to a compatible HTTPS search endpoint for a private deployment. Airscribe keeps the latest reply in memory. Coordinates and offline searches stay local.
+
+The nine layer switches control borders, US counties, cities, airports, runways, rivers and lakes, North American roads, range rings and the grid. Zoom in to reveal smaller airports and runway numbers. Hover over a runway for its length. Lines connect published endpoints and widths are exaggerated for visibility. Airports without valid endpoint data have no runway drawing. Settings last for the app session. Dragging or **Fit all** sets a manual center.
+
+![Nashville International runway detail in Airscribe](docs/runways.png)
+
 ## Coverage and limits
 
 | Channel | Receive path | Decoded information |
@@ -113,8 +127,23 @@ Edit the chapters linked in [the guide index](docs/index.md). Each top-level hea
 
 Regenerate the four static plots with `python3 tools/guide_figures.py`. After editing the aircraft drawing, run `rsvg-convert docs/figures/antennas.svg -o docs/figures/antennas.png` and check the numbered hotspots in the app. The Rust tests exercise every section at three window sizes.
 
+### Updating the offline map
+
+Cargo embeds the committed map snapshots. Neither compilation nor launch downloads, converts or updates map data.
+
+Before a release, refresh the airport, runway and boundary snapshot separately from the release build. Run the following from the repository root with Python 3.
+
+```sh
+python3 tools/map_detail.py --refresh
+cargo test --release --locked ui::map
+```
+
+The [detail builder](tools/map_detail.py) downloads [OurAirports](https://ourairports.com/data/) airport and runway CSV files and [Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/) country lines and US county polygons to `target/map-data`. Omit `--refresh` to rebuild offline from those cached files. Check the counts and KBNA view, then commit `assets/map-detail.json.gz` and `assets/map-date.txt` together. The date shown in Map settings is the snapshot download date, not a guarantee of currency.
+
+Refresh the separate base map when Natural Earth changes. Place the seven 10m layers listed in [tools/map.py](tools/map.py) from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson) in a directory as `<layer>.json`, removing the `ne_10m_` prefix. Run `python3 tools/map.py DIRECTORY` and review `assets/earth.bin`.
+
 ## License
 
 Airscribe is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
 
-The offline map uses [public-domain Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) data. To regenerate it, place the seven 10m layers listed in [tools/map.py](tools/map.py) from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson) in a directory as `<layer>.json`, removing the `ne_10m_` prefix. Run `python3 tools/map.py DIRECTORY`. Road detail is limited to North America. [Barlow Semi Condensed](assets/Barlow-LICENSE.txt) and [IBM Plex Mono](assets/Plex-LICENSE.txt) are bundled under the SIL Open Font License.
+Offline maps use public-domain data from [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) and [OurAirports](https://ourairports.com/data/). [Barlow Semi Condensed](assets/Barlow-LICENSE.txt) and [IBM Plex Mono](assets/Plex-LICENSE.txt) are bundled under the SIL Open Font License.

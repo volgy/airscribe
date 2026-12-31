@@ -1,76 +1,63 @@
-use super::*;
+mod atlas;
+mod search;
+mod settings;
 
-struct Path {
-    layer: usize,
-    bounds: Rect,
-    points: Vec<Pos2>,
-}
-struct Place {
-    point: Pos2,
-    name: String,
-    airport: bool,
-}
+use super::*;
+use atlas::{Atlas, Background, View};
+use search::{Hit, Search};
+use settings::{Center, Layers, SettingsDialog};
+use std::sync::LazyLock;
+
+static ATLAS: LazyLock<Atlas> = LazyLock::new(Atlas::new);
+
 pub struct Map {
-    paths: Vec<Path>,
-    places: Vec<Place>,
     center: Point,
     range: f32,
-    auto_center: bool,
-    cached: Option<(Point, Rect, f32, Vec<Shape>)>,
+    source: Mode,
+    choice: Center,
+    anchor: Option<Point>,
+    layers: Layers,
+    cached: Option<Background>,
+    dialog: Option<SettingsDialog>,
+    search: Search,
+    location: Option<(String, Hit)>,
 }
 impl Map {
     pub fn new(mode: Mode) -> Self {
-        let mut data = &include_bytes!("../../assets/earth.bin")[..];
-        let mut paths = vec![];
-        let mut places = vec![];
-        while !data.is_empty() {
-            let layer = data[0] as usize;
-            let n = u16::from_le_bytes([data[1], data[2]]) as usize;
-            data = &data[3..];
-            let mut point = || {
-                let x = f32::from_le_bytes(data[..4].try_into().unwrap());
-                let y = f32::from_le_bytes(data[4..8].try_into().unwrap());
-                data = &data[8..];
-                pos2(x, y)
-            };
-            if layer >= 5 {
-                let point = point();
-                let name = String::from_utf8_lossy(&data[..n]).to_string();
-                places.push(Place {
-                    point,
-                    name,
-                    airport: layer == 6,
-                });
-                data = &data[n..];
-            } else {
-                let points = (0..n).map(|_| point()).collect::<Vec<_>>();
-                paths.push(Path {
-                    layer,
-                    bounds: Rect::from_points(&points),
-                    points,
-                });
-            }
-        }
+        LazyLock::force(&ATLAS);
         Self {
-            paths,
-            places,
             center: HOME,
-            range: 45.,
-            auto_center: mode == Mode::Live,
+            range: if mode == Mode::Live { 85. } else { 45. },
+            source: mode,
+            choice: Center::Auto,
+            anchor: None,
+            layers: Layers::default(),
             cached: None,
+            dialog: None,
+            search: Search::default(),
+            location: None,
         }
+    }
+    pub fn dialog_open(&self) -> bool {
+        self.dialog.is_some()
     }
     pub fn reset(&mut self, mode: Mode) {
-        self.auto_center = mode == Mode::Live;
-        self.center = HOME;
-        self.range = if self.auto_center { 85. } else { 45. };
+        self.source = mode;
+        self.anchor = None;
+        if self.choice == Center::Auto {
+            self.center = HOME;
+            self.range = if mode == Mode::Live { 85. } else { 45. };
+        }
     }
     pub fn auto(&mut self, t: &Traffic) {
-        if self.auto_center
+        if self.source == Mode::Live
+            && self.anchor.is_none()
             && let Some(pos) = t.tracks.values().find_map(|t| t.data.pos)
         {
-            self.center = pos;
-            self.auto_center = false;
+            self.anchor = Some(pos);
+            if self.choice == Center::Auto {
+                self.center = pos;
+            }
         }
     }
     fn fit(&mut self, t: &Traffic) {
@@ -78,19 +65,23 @@ impl Map {
         if pts.is_empty() {
             return;
         }
-        let mid = |i: usize| pts.iter().map(|p| p[i]).sum::<f64>() / pts.len() as f64;
-        self.center = [mid(0), mid(1)];
+        let base = pts[0][1];
+        let n = pts.len() as f64;
+        self.center = [
+            pts.iter().map(|p| p[0]).sum::<f64>() / n,
+            longitude(base + pts.iter().map(|p| longitude(p[1] - base)).sum::<f64>() / n),
+        ];
         self.range = pts
             .iter()
             .map(|v| {
                 ((v[0] - self.center[0])
                     .abs()
-                    .max((v[1] - self.center[1]).abs() * 0.55)
+                    .max(longitude(v[1] - self.center[1]).abs() * 0.55)
                     * 78.) as f32
             })
             .fold(25., f32::max)
             .min(350.);
-        self.auto_center = false;
+        self.choice = Center::Coordinates;
     }
     pub fn draw(&mut self, ui: &Ui, r: Rect, t: &mut Traffic, filter: usize, links: Links) {
         let p = panel(ui, r);
@@ -114,6 +105,14 @@ impl Map {
             mono(&p, at.x + 11., at.y, BANDS[i].link(), 12., color);
         }
         let last = r.right() - 12.;
+        if button(
+            ui,
+            rect(last - 211., y + 7., 72., 26.),
+            "Map…",
+            self.dialog_open(),
+        ) {
+            self.dialog = Some(SettingsDialog::new(self));
+        }
         if button(ui, rect(last - 131., y + 7., 55., 26.), "Fit all", false) {
             self.fit(t)
         }
@@ -132,120 +131,81 @@ impl Map {
             let zoom = ui.input(|i| i.zoom_delta() * (i.smooth_scroll_delta.y * 0.003).exp());
             self.range /= zoom;
         }
-        self.range = self.range.clamp(3., 350.);
+        self.range = self.range.clamp(1., 350.);
         let scale = area.height() * 0.5 / self.range;
-        let sx = scale * 60. * (self.center[0] as f32).to_radians().cos().max(0.05);
-        let sy = scale * 60.;
+        let mut view = View {
+            center: self.center,
+            range: self.range,
+            area,
+            layers: self.layers,
+        };
         if response.dragged() {
-            let d = response.drag_delta();
-            self.center[0] = (self.center[0] + (d.y / sy) as f64).clamp(-85., 85.);
-            self.center[1] = longitude(self.center[1] - (d.x / sx) as f64);
-            self.auto_center = false;
+            self.center = view.pan(response.drag_delta());
+            view.center = self.center;
+            self.choice = Center::Coordinates;
         }
         let [lat, lon] = self.center;
-        let origin = pos2(lon as f32, lat as f32);
-        let project = |v: Pos2| mid + vec2((v.x - origin.x) * sx, (origin.y - v.y) * sy);
-        let screen = |v: Point| project(pos2(v[1] as f32, v[0] as f32));
-        let view = Rect::from_center_size(origin, vec2(area.width() / sx, area.height() / sy));
-        if !matches!(&self.cached,Some((center,a,z,_)) if *center==self.center && *a==area && *z==self.range)
-        {
-            let mut shapes = vec![];
-            let colors = [
-                rgb(38, 56, 65),
-                rgb(32, 72, 88),
-                rgb(32, 72, 88),
-                rgb(53, 88, 103),
-                rgb(58, 75, 84),
-            ];
-            for path in &self.paths {
-                if !view.intersects(path.bounds) || (path.layer == 0 && self.range > 170.) {
-                    continue;
+        let screen = |pt| view.screen(pt);
+        if self.cached.as_ref().is_none_or(|cache| cache.view != view) {
+            self.cached = Some(ATLAS.background(view));
+        }
+        let background = self.cached.as_ref().unwrap();
+        p.extend(background.shapes.iter().cloned());
+        if self.layers.grid {
+            for i in -15..=15 {
+                let a = mid + vec2(i as f32 * 62., 0.);
+                let b = mid + vec2(0., i as f32 * 62.);
+                line(
+                    &p,
+                    pos2(a.x, area.top()),
+                    pos2(a.x, area.bottom()),
+                    Color32::from_white_alpha(9),
+                );
+                line(
+                    &p,
+                    pos2(area.left(), b.y),
+                    pos2(area.right(), b.y),
+                    Color32::from_white_alpha(9),
+                );
+            }
+        }
+        if self.layers.rings {
+            let step = [0.5, 1., 2., 5., 10., 15., 20., 25., 50., 75., 100., 150.]
+                .into_iter()
+                .find(|s| *s >= self.range / 3.5)
+                .unwrap_or(150.);
+            for i in 1..=4 {
+                let radius = scale * step * i as f32;
+                let color = rgb(48, 77, 84);
+                p.circle_stroke(mid, radius, (1., color));
+                for j in 0..72 {
+                    let dir = Vec2::angled(j as f32 * std::f32::consts::TAU / 72.);
+                    p.line_segment(
+                        [
+                            mid + dir * radius,
+                            mid + dir * (radius - if j % 3 == 0 { 5. } else { 2. }),
+                        ],
+                        (1., color),
+                    );
                 }
-                shapes.push(Shape::line(
-                    path.points.iter().copied().map(project).collect(),
-                    Stroke::new(
-                        if matches!(path.layer, 1 | 2) {
-                            1.6_f32
-                        } else {
-                            1.0_f32
-                        },
-                        colors[path.layer],
-                    ),
-                ));
-            }
-            self.cached = Some((self.center, area, self.range, shapes));
-        }
-        p.extend(self.cached.as_ref().unwrap().3.iter().cloned());
-        for i in -15..=15 {
-            let a = mid + vec2(i as f32 * 62., 0.);
-            let b = mid + vec2(0., i as f32 * 62.);
-            line(
-                &p,
-                pos2(a.x, area.top()),
-                pos2(a.x, area.bottom()),
-                Color32::from_white_alpha(9),
-            );
-            line(
-                &p,
-                pos2(area.left(), b.y),
-                pos2(area.right(), b.y),
-                Color32::from_white_alpha(9),
-            );
-        }
-        let mut occupied = vec![];
-        for place in &self.places {
-            if !view.contains(place.point) {
-                continue;
-            }
-            let a = project(place.point);
-            if place.airport {
-                p.rect_stroke(
-                    Rect::from_center_size(a, Vec2::splat(8.)),
-                    1.,
-                    (1., SOFT),
-                    StrokeKind::Inside,
-                );
-                mono(&p, a.x + 7., a.y, &place.name, 11., SOFT);
-            } else if !occupied.iter().any(|b: &Pos2| b.distance(a) < 50.) {
-                p.circle_filled(a, 2., DIM);
-                label(&p, a.x + 5., a.y, place.name.to_uppercase(), 12., DIM);
-                occupied.push(a);
+                let at = mid + vec2(0., radius);
+                if at.y < area.bottom() - 12. {
+                    p.rect_filled(
+                        Rect::from_center_size(at, vec2(49., 14.)),
+                        2.,
+                        rgb(12, 23, 30),
+                    );
+                    p.text(
+                        at,
+                        Align2::CENTER_CENTER,
+                        format!("{} NM", step * i as f32),
+                        FontId::monospace(10.),
+                        SOFT,
+                    );
+                }
             }
         }
-        let step = [1., 2., 5., 10., 15., 20., 25., 50., 75., 100., 150.]
-            .into_iter()
-            .find(|s| *s >= self.range / 3.5)
-            .unwrap_or(150.);
-        for i in 1..=4 {
-            let radius = scale * step * i as f32;
-            let color = rgb(48, 77, 84);
-            p.circle_stroke(mid, radius, (1., color));
-            for j in 0..72 {
-                let dir = Vec2::angled(j as f32 * std::f32::consts::TAU / 72.);
-                p.line_segment(
-                    [
-                        mid + dir * radius,
-                        mid + dir * (radius - if j % 3 == 0 { 5. } else { 2. }),
-                    ],
-                    (1., color),
-                );
-            }
-            let at = mid + vec2(0., radius);
-            if at.y < area.bottom() - 12. {
-                p.rect_filled(
-                    Rect::from_center_size(at, vec2(49., 14.)),
-                    2.,
-                    rgb(12, 23, 30),
-                );
-                p.text(
-                    at,
-                    Align2::CENTER_CENTER,
-                    format!("{:.0} NM", step * i as f32),
-                    FontId::monospace(10.),
-                    SOFT,
-                );
-            }
-        }
+        ATLAS.draw_places(ui, &p, background, response.hover_pos());
         for axis in [Vec2::X, Vec2::Y] {
             line(&p, mid - axis * 8., mid + axis * 8., SOFT)
         }
@@ -368,17 +328,18 @@ impl Map {
             SOFT,
             Stroke::NONE,
         ));
-        let info = if self.auto_center {
-            "AWAITING FIRST POSITION".to_owned()
-        } else {
-            format!("{lat:.4}°   {lon:.4}°")
-        };
+        let info =
+            if self.choice == Center::Auto && self.source == Mode::Live && self.anchor.is_none() {
+                "AWAITING FIRST POSITION".to_owned()
+            } else {
+                format!("{lat:.4}°   {lon:.4}°")
+            };
         mono(&p, area.left() + 12., area.bottom() - 16., info, 11., SOFT);
         right(
             &p,
             area.right() - 12.,
             area.bottom() - 16.,
-            format!("±{:.0} NM", self.range),
+            format!("±{:.1} NM", self.range),
             11.,
             SOFT,
         );

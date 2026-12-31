@@ -8,6 +8,7 @@ Keep this file concise and current. Update it alongside changes to lasting proje
 - Support either link alone or both concurrently in live and simulation. A single link uses RTL #0 by default and skips probing. Keep USB reads and DSP off the UI thread and bound the queues.
 - Preserve offline simulation through the same DSP and decoders as live reception. Clearly distinguish simulated data from live traffic.
 - The chooser counts RTL-SDRs in the background on open and Rescan. Only live startup may open radios, probe paths or enable bias. Never reassign running radios automatically. Keep simulation independent of USB and preserve explicit CLI choices, bias-on and Airscribe AGC defaults. See [hardware setup](README.md#run).
+- Keep maps offline except for explicit online address searches. Refresh [map data](README.md#updating-the-offline-map) separately from Cargo builds.
 - Keep Field Guide prose in the [Markdown chapters](docs/index.md) shared by GitHub and the offline reader. Keep interactive figures aligned with the [static plots](README.md#editing-the-field-guide).
 - Packaging is deferred. The application ID is `com.volgy.airscribe`.
 - Airscribe uses `GPL-3.0-only`. Preserve third-party license notices when distributing assets.

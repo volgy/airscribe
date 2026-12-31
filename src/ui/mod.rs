@@ -418,6 +418,7 @@ impl eframe::App for App {
         }
         if ctx.input(|i| i.key_pressed(egui::Key::Space))
             && self.receiver_draft.is_none()
+            && !self.map.dialog_open()
             && self.page != 3
             && !ctx.wants_keyboard_input()
         {
@@ -438,6 +439,7 @@ impl eframe::App for App {
                 self.footer(ui, rect(0., r.height() - 29., r.width(), 29.));
             });
         self.guide_window(ctx);
+        self.map.settings(ctx);
         if self.receiver_draft.is_some() {
             self.receiver(ctx)
         }

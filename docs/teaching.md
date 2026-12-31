@@ -31,6 +31,8 @@ The hex grid shows received bytes in wire order, including parity. The field tab
 
 **Try a second comparison.** Choose a 1090ES airborne position report. The two CPR fractions each describe a location within a repeating grid. The tracker needs an even and odd report from the same aircraft within 10 seconds to resolve a global position. A UAT state vector carries its own absolute position. Notice how a callsign can appear before a map marker.
 
+**What do the range rings measure?** In Overview, open **Map…**, choose **Place or address**, enter `KBNA` and select Nashville International. Apply the airport view to see the runways. Then switch the radius to **Local** and find a track. Drag the map by one ring. The track's distance from the crosshair changes because the rings measure distance from the map center. For a live receiver, use **Lat / lon** to place the crosshair at the antenna. **Auto** uses the first aircraft position of the live session.
+
 ## 4. Separate display settings from receiver settings
 
 In **RF analysis**, change one setting at a time and record the receive rate, clip percentage and valid messages per second.
