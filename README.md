@@ -34,7 +34,7 @@ Live reception needs a local librtlsdr with bias-tee support. On macOS, Airscrib
 * **RF analysis** shows a 512-point Hann-windowed FFT, smoothed mean power, a falling peak trace, phosphor density and a waterfall for each radio. Hover for frequency and level. Adjust display limits, persistence or contrast. In simulation, change noise and attenuation. In live mode, try gain and frequency correction. Sync bit errors sets the allowable Hamming distance when searching for a UAT sync word.
 * **Packet lab** keeps the newest 1,024 verified packets. Hover over the list to stabilize it, then select a frame. Space toggles Hold. Click a field to locate its first byte and highlight matching bits. Use the arrow buttons to move across the rest of the field. Select Preamble or Sync word to see acquisition timing. Change a bit to observe error detection or correction in a copy. Resume returns to incoming traffic. Sampling continues throughout.
 
-[Try the hands-on lab](docs/teaching.md)
+[Read the Airscribe Field Guide](docs/index.md) · [Try the hands-on lab](docs/teaching.md)
 
 ![Packet Lab showing a simulated UAT burst](docs/packet-lab.png)
 
