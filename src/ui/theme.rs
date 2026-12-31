@@ -17,8 +17,8 @@ pub(super) const UAT: Color32 = rgb(87, 188, 255);
 pub(super) const LINKS: [Color32; 2] = [ES, UAT];
 pub(super) const CAUTION: Color32 = rgb(255, 153, 78);
 pub(super) const FAULT: Color32 = rgb(255, 139, 127);
-pub(super) const TRACE_I: Color32 = INK;
-pub(super) const TRACE_Q: Color32 = rgb(247, 159, 205);
+pub(super) const TRACE_I: Color32 = ES;
+pub(super) const TRACE_Q: Color32 = UAT;
 pub(super) const REFERENCE: Color32 = rgb(184, 197, 207);
 
 pub(super) fn source_color(mode: Mode) -> Color32 {
@@ -29,12 +29,11 @@ pub(super) fn source_color(mode: Mode) -> Color32 {
     }
 }
 
-// Controls and selection are neutral, including when they surround colored data.
+// General controls stay neutral. Link filters and inspected data inherit the link hue.
 pub(super) const CONTROL: Color32 = rgb(32, 45, 56);
 pub(super) const HOVER: Color32 = rgb(45, 60, 73);
 pub(super) const SELECTED: Color32 = rgb(68, 87, 103);
 pub(super) const FOCUS: Color32 = Color32::WHITE;
-pub(super) const ROW_SELECTED: Color32 = rgb(43, 58, 71);
 pub(super) const BUTTON_RADIUS: u8 = 12;
 
 pub(super) fn apply(ctx: &Context) {
@@ -72,11 +71,19 @@ pub(super) fn apply(ctx: &Context) {
     });
 }
 
-pub(super) fn highlight(p: &Painter, r: Rect, selected: bool, hovered: bool) {
+pub(super) fn tint(accent: Color32) -> Color32 {
+    PANEL.lerp_to_gamma(accent, 0.16)
+}
+
+pub(super) fn highlight(p: &Painter, r: Rect, selected: bool, hovered: bool, accent: Color32) {
     if selected || hovered {
-        p.rect_filled(r, 5., if selected { ROW_SELECTED } else { CONTROL });
+        p.rect_filled(r, 5., if selected { tint(accent) } else { CONTROL });
         if selected {
-            p.rect_filled(rect(r.left(), r.top() + 3., 3., r.height() - 6.), 2., FOCUS);
+            p.rect_filled(
+                rect(r.left(), r.top() + 3., 3., r.height() - 6.),
+                2.,
+                accent,
+            );
         }
     }
 }
@@ -128,8 +135,12 @@ mod tests {
         ] {
             check(fg, PANEL);
         }
-        for fg in [SOFT, ES, UAT, INK, REFERENCE] {
-            check(fg, ROW_SELECTED);
+        for accent in LINKS {
+            check(accent, BG);
+            check(accent, HOVER);
+            for fg in [TRACE_I, TRACE_Q, INK, SOFT] {
+                check(fg, tint(accent));
+            }
         }
         for mode in [Mode::Live, Mode::Demo] {
             check(source_color(mode), CONTROL);

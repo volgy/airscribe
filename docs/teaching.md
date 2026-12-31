@@ -14,11 +14,12 @@ Open **Packet lab**, filter **1090ES**, and select a packet. Start at **Byte 000
 
 ## 2. What if amplitude carries almost no information?
 
-Filter **UAT** and choose a long UAT packet. Compare its I (white circles) and Q (pink squares) traces with the 1090 MHz example. Select **Sync word** to see how the burst begins, then return to the first data byte.
+Filter **UAT** and choose a long UAT packet. Compare its I (mint circles) and Q (blue squares) traces with the 1090 MHz example. Select **Sync word** to see how the burst begins, then return to the first data byte.
 
 * A complex sample is a point in the I/Q plane. Multiplying the second sample by the conjugate of the first gives a vector whose angle is the change in phase.
 * The receiver estimates a threshold from the known ones and zeros of the sync word. A phase change above the silver threshold line gives a one. At 2.083333 MS/s, each two-sample decision spans about 0.96 µs.
-* Select **Altitude**. Read the 12-bit code in the decoded fields, then follow its highlighted bits across two bytes using **>**. For example, a code of 217 gives `(217 − 41) × 25 = 4400 ft`. Zero indicates missing altitude.
+* Select **Altitude**. The solid blue byte (010) holds the first eight bits of the 12-bit code. The tinted byte (011) holds the remaining four. Click **>** and look at the sample plot. Only the first four columns belong to altitude. The next four describe navigation integrity (NIC).
+* Read the full code in the decoded fields. For example, a code of 217 gives `(217 − 41) × 25 = 4400 ft`. Zero indicates missing altitude.
 
 **Check your prediction.** The 36 sync bits, 34 data bytes and 14 parity bytes give `2 × (36 + 48 × 8) = 840` complex samples.
 

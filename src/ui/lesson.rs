@@ -9,6 +9,27 @@ pub struct Lesson {
     sync: bool,
 }
 
+impl Lesson {
+    // Field offsets address the decoded payload. The grid is in on-air order.
+    fn selected_bits(&self, byte: usize, uplink: bool) -> std::ops::Range<usize> {
+        let Some((first, len)) = self.field else {
+            return 0..0;
+        };
+        let payload = if uplink {
+            // Each of the six interleaved blocks carries 72 data bytes before parity.
+            if byte / 6 >= 72 {
+                return 0..0;
+            }
+            byte % 6 * 72 + byte / 6
+        } else {
+            byte
+        };
+        let offset = payload * 8;
+        let local = |bit: usize| bit.saturating_sub(offset).min(8);
+        local(first)..local(first + len)
+    }
+}
+
 struct Field(usize, usize, &'static str, String);
 fn fields(a: &Packet) -> Vec<Field> {
     let d = &a.bytes;
@@ -215,6 +236,14 @@ fn wire(payload: usize, up: bool) -> usize {
     }
 }
 
+fn sample_marker(p: &Painter, at: Pos2, imag: bool) {
+    if imag {
+        p.rect_filled(Rect::from_center_size(at, Vec2::splat(6.)), 0., TRACE_Q);
+    } else {
+        p.circle_filled(at, 3.3, TRACE_I);
+    }
+}
+
 impl App {
     pub fn teach(&mut self, ui: &mut Ui, r: Rect) {
         let p = panel(ui, r);
@@ -277,8 +306,12 @@ impl App {
         );
         line(&p, pos2(x, y + 66.), pos2(x + w, y + 66.), EDGE);
         label(&p, x, y + 88., "01    Complex samples", 17., INK);
-        mono(&p, x + 177., y + 89., "I", 13., TRACE_I);
-        mono(&p, x + 199., y + 89., "Q", 13., TRACE_Q);
+        for (dx, name, color, imag) in [(176., "I", TRACE_I, false), (224., "Q", TRACE_Q, true)] {
+            let at = pos2(x + dx, y + 89.);
+            p.line_segment([at - vec2(9., 0.), at + vec2(9., 0.)], (2., color));
+            sample_marker(&p, at, imag);
+            mono(&p, at.x + 14., at.y, name, 14., color);
+        }
         if button(
             ui,
             rect(x + w - 264., y + 76., 96., 25.),
@@ -301,7 +334,9 @@ impl App {
                     (self.byte + 1).min(a.raw.len() - 1)
                 };
                 l.sync = false;
-                l.field = None;
+                if l.selected_bits(self.byte, up).is_empty() {
+                    l.field = None;
+                }
                 hold = true;
             }
         }
@@ -311,7 +346,7 @@ impl App {
             y + 89.,
             format!("Byte {:03}", self.byte),
             13.,
-            FOCUS,
+            c,
         );
         let sync = if es { 16 } else { 72 };
         let start = if l.sync { 0 } else { sync + 16 * self.byte };
@@ -319,25 +354,23 @@ impl App {
         let samples = &a.iq[start..start + count];
         let max = samples.iter().map(|v| v.norm()).fold(0.001_f32, f32::max);
         let xj = |j: usize| x + (j as f32 + 0.5) * w / count as f32;
+        let selected_bits = l.selected_bits(self.byte, up);
         let chart = |top: f32, h: f32| {
             let area = rect(x, y + top, w, h);
             p.rect_filled(area, 3., BG);
+            if !l.sync && !selected_bits.is_empty() {
+                let bit_w = w / 8.;
+                let left = x + selected_bits.start as f32 * bit_w;
+                p.rect_filled(
+                    rect(left, area.top(), selected_bits.len() as f32 * bit_w, h),
+                    0.,
+                    tint(c),
+                );
+            }
             line(&p, area.left_center(), area.right_center(), EDGE);
             for j in 0..count / 2 {
                 let sx = x + j as f32 * w * 2. / count as f32;
                 line(&p, pos2(sx, area.top()), pos2(sx, area.bottom()), EDGE);
-                if let Some((first, n)) = l.field
-                    && !l.sync
-                {
-                    let source = if up {
-                        self.byte % 6 * 72 + self.byte / 6
-                    } else {
-                        self.byte
-                    };
-                    if (first..first + n).contains(&(source * 8 + j)) {
-                        p.rect_filled(rect(sx, area.top(), w / 8., h), 0., ROW_SELECTED);
-                    }
-                }
             }
             area
         };
@@ -349,15 +382,11 @@ impl App {
                 .map(|(j, v)| {
                     let h = if imag { v.im } else { v.re };
                     let point = pos2(xj(j), iq.center().y - 31. * h / max);
-                    if imag {
-                        p.rect_filled(Rect::from_center_size(point, Vec2::splat(5.)), 1., color);
-                    } else {
-                        p.circle_filled(point, 2.5, color);
-                    }
+                    sample_marker(&p, point, imag);
                     point
                 })
                 .collect();
-            p.add(Shape::line(path, Stroke::new(1.3_f32, color)));
+            p.add(Shape::line(path, Stroke::new(2_f32, color)));
         }
         label(
             &p,
@@ -561,31 +590,23 @@ impl App {
                         );
                         let res = hit(ui, cell, ("wire", j))
                             .on_hover_text(format!("On-air byte {j}   {b:08b}"));
+                        let in_field = !l.selected_bits(j, up).is_empty();
                         if res.clicked() {
                             self.byte = j;
                             l.sync = false;
-                            l.field = None;
+                            if !in_field {
+                                l.field = None;
+                            }
                             hold = true;
                         }
                         let active = j == self.byte && !l.sync;
-                        let p = ui.painter();
-                        p.rect_filled(
+                        packets::byte_cell(
+                            ui.painter(),
                             cell,
-                            6.,
-                            if active {
-                                SELECTED
-                            } else if res.hovered() {
-                                HOVER
-                            } else {
-                                BG
-                            },
-                        );
-                        p.text(
-                            cell.center(),
-                            Align2::CENTER_CENTER,
-                            format!("{b:02X}"),
-                            FontId::monospace(13.),
-                            if active { FOCUS } else { INK },
+                            *b,
+                            c,
+                            active,
+                            res.hovered() || (!l.sync && in_field),
                         );
                     }
                     at.y += a.raw.len().div_ceil(columns) as f32 * 25. + 20.;
@@ -609,7 +630,7 @@ impl App {
                             hold = true;
                         }
                         let p = ui.painter();
-                        highlight(p, area, l.field == Some((first, n)), response.hovered());
+                        highlight(p, area, l.field == Some((first, n)), response.hovered(), c);
                         let yy = area.center().y;
                         mono(
                             p,
@@ -629,5 +650,30 @@ impl App {
         if hold {
             self.traffic.held = Some(a.clone());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn field_highlights_follow_wire_order_and_partial_bytes() {
+        let mut lesson = Lesson {
+            field: Some((80, 12)),
+            ..Default::default()
+        };
+        assert_eq!(lesson.selected_bits(10, false), 0..8);
+        assert_eq!(lesson.selected_bits(11, false), 0..4);
+        assert!(lesson.selected_bits(12, false).is_empty());
+        lesson.field = Some((55, 24));
+        assert_eq!(lesson.selected_bits(6, false), 7..8);
+        assert_eq!(lesson.selected_bits(9, false), 0..7);
+        lesson.field = Some((0, 47));
+        let highlighted: Vec<_> = (0..552)
+            .filter(|&j| !lesson.selected_bits(j, true).is_empty())
+            .collect();
+        assert_eq!(highlighted, [0, 6, 12, 18, 24, 30]);
+        assert_eq!(lesson.selected_bits(30, true), 0..7);
     }
 }

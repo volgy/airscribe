@@ -23,26 +23,56 @@ fn scroll(ui: &Ui, r: Rect, offset: &mut usize, count: usize, visible: usize) {
     }
 }
 fn filters(ui: &Ui, r: Rect, filter: &mut usize) {
-    for (j, s) in ["All", Band::Es.link(), Band::Uat.link()]
-        .iter()
-        .enumerate()
+    for (j, &(s, accent)) in [
+        ("All", None),
+        (Band::Es.link(), Some(ES)),
+        (Band::Uat.link(), Some(UAT)),
+    ]
+    .iter()
+    .enumerate()
     {
-        if button(
+        if accented_button(
             ui,
             rect(r.right() - 195. + j as f32 * 62., r.top() + 8., 57., 25.),
             s,
             *filter == j,
+            accent,
         ) {
             *filter = j;
         }
     }
 }
-fn row(ui: &Ui, p: &Painter, r: Rect, selected: bool, n: usize) -> bool {
+fn row(ui: &Ui, p: &Painter, r: Rect, selected: bool, n: usize, accent: Color32) -> bool {
     let res = hit(ui, r, ("row", n));
-    highlight(p, r, selected, res.hovered());
+    highlight(p, r, selected, res.hovered(), accent);
     line(p, r.left_bottom(), r.right_bottom(), rgb(30, 43, 53));
     res.clicked()
 }
+pub(super) fn byte_cell(
+    p: &Painter,
+    r: Rect,
+    byte: u8,
+    accent: Color32,
+    active: bool,
+    highlighted: bool,
+) {
+    let (fill, fg) = if active {
+        (accent, BG)
+    } else if highlighted {
+        (tint(accent), accent)
+    } else {
+        (BG, INK)
+    };
+    p.rect_filled(r, 6., fill);
+    p.text(
+        r.center(),
+        Align2::CENTER_CENTER,
+        format!("{byte:02X}"),
+        FontId::monospace(13.),
+        fg,
+    );
+}
+
 impl App {
     pub fn table(&mut self, ui: &Ui, r: Rect) {
         let p = panel(ui, r);
@@ -87,7 +117,14 @@ impl App {
             .enumerate()
         {
             let area = rect(body.left(), body.top() + j as f32 * 26., body.width(), 26.);
-            if row(ui, &p, area, self.traffic.selected == Some(k), j) {
+            if row(
+                ui,
+                &p,
+                area,
+                self.traffic.selected == Some(k),
+                j,
+                LINKS[k.0],
+            ) {
                 select = Some(k)
             }
             let d = &t.data;
@@ -247,7 +284,8 @@ impl App {
             let k = offset + mult * j - a0;
             let cell = rect(xx(k), scope.top(), xx(k + mult) - xx(k), scope.height());
             if j == self.byte {
-                p.rect_filled(cell, 1., SELECTED);
+                p.rect_filled(cell, 1., tint(c));
+                line(&p, cell.left_bottom(), cell.right_bottom(), c);
             }
             line(&p, cell.left_top(), cell.left_bottom(), EDGE);
         }
@@ -264,7 +302,7 @@ impl App {
                 pos2(xx(j), scope.top() + 4. + (1. - h) * sy)
             })
             .collect();
-        p.add(Shape::line(path, Stroke::new(1.4_f32, c)));
+        p.add(Shape::line(path, Stroke::new(1.8_f32, c)));
         let yy = scope.bottom() + 17.;
         let visible = 14;
         let dx = scope.width() / visible as f32;
@@ -274,24 +312,7 @@ impl App {
             if res.clicked() {
                 select = Some(j + start)
             }
-            if j + start == self.byte || res.hovered() {
-                p.rect_filled(
-                    cell,
-                    5.,
-                    if res.hovered() && j + start != self.byte {
-                        HOVER
-                    } else {
-                        SELECTED
-                    },
-                );
-            }
-            p.text(
-                cell.center(),
-                Align2::CENTER_CENTER,
-                format!("{b:02X}"),
-                FontId::monospace(13.),
-                if j + start == self.byte { FOCUS } else { INK },
-            );
+            byte_cell(&p, cell, *b, c, j + start == self.byte, res.hovered());
         }
         let row_y = yy + 28.;
         mono(
@@ -364,6 +385,7 @@ impl App {
                 area,
                 self.traffic.held.as_ref().is_some_and(|v| v.at == a.at),
                 j,
+                LINKS[i],
             ) {
                 self.traffic.held = Some(a.clone());
                 self.byte = 0;

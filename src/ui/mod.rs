@@ -66,16 +66,28 @@ fn hit(ui: &Ui, r: Rect, name: impl std::hash::Hash) -> Response {
         .on_hover_cursor(CursorIcon::PointingHand)
 }
 fn button(ui: &Ui, r: Rect, s: &str, active: bool) -> bool {
+    accented_button(ui, r, s, active, None)
+}
+
+fn accented_button(ui: &Ui, r: Rect, s: &str, active: bool, accent: Option<Color32>) -> bool {
     let res = hit(ui, r, (s, r.left() as i32, r.top() as i32));
     let p = ui.painter();
     let hot = res.hovered() || res.has_focus();
     let radius = BUTTON_RADIUS.min((r.height() / 2.) as u8);
-    let fill = if active || res.is_pointer_button_down_on() {
-        SELECTED
-    } else if hot {
-        HOVER
-    } else {
-        CONTROL
+    let pressed = active || res.is_pointer_button_down_on();
+    let (fill, fg) = match accent {
+        Some(c) if pressed => (c, BG),
+        Some(c) => (if hot { HOVER } else { tint(c) }, c),
+        None => (
+            if pressed {
+                SELECTED
+            } else if hot {
+                HOVER
+            } else {
+                CONTROL
+            },
+            if hot || active { FOCUS } else { INK },
+        ),
     };
     p.rect_filled(r, radius, fill);
     if res.has_focus() || (active && hot) {
@@ -86,7 +98,7 @@ fn button(ui: &Ui, r: Rect, s: &str, active: bool) -> bool {
         Align2::CENTER_CENTER,
         s,
         FontId::proportional(14.),
-        if active || hot { FOCUS } else { INK },
+        fg,
     );
     res.clicked()
 }
@@ -480,5 +492,11 @@ mod tests {
         click(pos2(140., 564.), &mut app);
         assert_eq!(app.lesson.field, Some((8, 24)));
         assert_eq!(app.byte, 1);
+        // Keep tracing the same address until we move outside its three bytes.
+        for byte in 2..=4 {
+            click(pos2(858., 98.), &mut app);
+            assert_eq!(app.byte, byte);
+            assert_eq!(app.lesson.field, (byte <= 3).then_some((8, 24)));
+        }
     }
 }

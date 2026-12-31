@@ -131,7 +131,7 @@ impl Guide {
                     .inner_margin(7)
                     .corner_radius(7.)
                     .fill(if active {
-                        ROW_SELECTED
+                        tint(FOCUS)
                     } else {
                         Color32::TRANSPARENT
                     })

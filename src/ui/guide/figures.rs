@@ -175,7 +175,7 @@ impl Figures {
             if res.clicked() {
                 self.service = i;
             }
-            highlight(&p, area, self.service == i, res.hovered());
+            highlight(&p, area, self.service == i, res.hovered(), FOCUS);
             let role = match row[2].as_str() {
                 "Receive" => "RX",
                 "Transmit" => "TX",
