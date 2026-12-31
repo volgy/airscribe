@@ -72,7 +72,7 @@ static PAGES: LazyLock<Vec<Page>> = LazyLock::new(|| {
 pub(super) struct Guide {
     index: usize,
     search: String,
-    zoom: i8,
+    pub(super) zoom: i8,
     detached: bool,
     previous_view: usize,
     figures: figures::Figures,

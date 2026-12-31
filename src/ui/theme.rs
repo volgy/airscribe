@@ -20,6 +20,7 @@ pub(super) const FAULT: Color32 = rgb(255, 139, 127);
 pub(super) const TRACE_I: Color32 = rgb(255, 232, 105);
 pub(super) const TRACE_Q: Color32 = rgb(255, 128, 178);
 pub(super) const REFERENCE: Color32 = rgb(184, 197, 207);
+pub(super) const MAP_ACCENT: Color32 = rgb(246, 207, 148);
 
 pub(super) fn source_color(mode: Mode) -> Color32 {
     match mode {

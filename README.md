@@ -79,17 +79,33 @@ Mint identifies 1090ES and sky blue identifies UAT across the map, spectra, pack
 
 ## Centering the map
 
-Open **Overview → Map…** and choose a center. **Apply** updates the view. **Cancel** or Escape discards the edits.
+Open **Overview → Map…** and choose a center. The preview updates as you change the center, radius or layers. **Apply** saves the view. **Cancel** or Escape discards the edits.
 
 * **Auto** centers once on the first aircraft position of a live session. This is the aircraft's position, so enter the antenna coordinates if you want distances from the receiver. Simulation centers on Nashville International (KBNA).
 * **Lat / lon** accepts decimal degrees, latitude first. Use negative values for south and west.
-* **Place or address** searches the bundled cities and airports as you type. Try `Nashville`, `KBNA` or `BNA`. Select an airport to set a 3 NM radius. Use **Local** or **Region** for a wider view.
+* **Place or address** searches the bundled cities and airports as you type. Try `Nashville`, `KBNA` or `BNA`. Select a result to see its coordinates and preview the map. **Change** returns to search and **Back** restores the previous selection. Selecting an airport sets a 3 NM radius. Use **Local** or **Region** for a wider view.
+
+![Map settings with Nashville International selected](docs/map-settings.png)
 
 For a partial street address, include the city or region and click **Search online**. Only this action sends the search text to [Photon](https://github.com/komoot/photon#demo-server), using [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) data. Review the match before applying it. The public server is for occasional queries and may be unavailable. Set `AIRSCRIBE_PHOTON_URL` to a compatible HTTPS search endpoint for a private deployment. Airscribe keeps the latest reply in memory. Coordinates and offline searches stay local.
 
-The nine layer switches control borders, US counties, cities, airports, runways, rivers and lakes, North American roads, range rings and the grid. Zoom in to reveal smaller airports and runway numbers. Hover over a runway for its length. Lines connect published endpoints and widths are exaggerated for visibility. Airports without valid endpoint data have no runway drawing. Settings last for the app session. Dragging or **Fit all** sets a manual center.
+The nine layer switches control borders, US counties, cities, airports, runways, rivers and lakes, North American roads, range rings and the grid. Zoom in to reveal smaller airports and runway numbers. Hover over a runway for its length. Lines connect published endpoints and widths are exaggerated for visibility. Airports without valid endpoint data have no runway drawing.
 
 ![Nashville International runway detail in Airscribe](docs/runways.png)
+
+## Local preferences
+
+Airscribe remembers the last map center, radius and layers saved with **Apply**. Dragging the map, zooming or using **Fit all** only changes the current view. Open **Map…** and click **Apply** to keep that view. The Field Guide saves its text size when you use **A−** or **A+**. Receiver settings and startup mode remain under the control of the chooser and command line.
+
+The settings file is local, human-readable JSON. A saved place includes the selected name or address and coordinates so it can reopen offline. Search history stays out of the file. **Auto** saves the centering mode and waits for a fresh position in each live session.
+
+| Platform | File |
+|---|---|
+| macOS | `~/Library/Application Support/com.volgy.airscribe/settings.json` |
+| Linux | `$XDG_CONFIG_HOME/airscribe/settings.json`, normally `~/.config/airscribe/settings.json` |
+| Windows | `%APPDATA%\volgy\airscribe\config\settings.json` |
+
+To restore all defaults, close Airscribe and move the settings file aside. The **Reset** button in Map settings affects only the layer switches.
 
 ## Coverage and limits
 

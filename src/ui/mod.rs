@@ -2,6 +2,7 @@ mod guide;
 mod lesson;
 mod map;
 mod packets;
+mod preferences;
 mod receiver;
 mod signal;
 mod theme;
@@ -119,6 +120,8 @@ struct App {
     config: Settings,
     traffic: Traffic,
     map: map::Map,
+    preferences: preferences::Preferences,
+    preferences_error: Option<String>,
     signals: [signal::Scope; 2],
     display: signal::Display,
     page: usize,
@@ -180,7 +183,21 @@ pub fn run(mode: Mode, config: Settings, duration: Option<f32>) -> eframe::Resul
             }
             cc.egui_ctx.set_fonts(fonts);
             theme::apply(&cc.egui_ctx);
-            Ok(Box::new(App::new(mode, config, duration)))
+            let mut app = App::new(mode, config, duration);
+            match preferences::Preferences::load() {
+                Ok(prefs) => {
+                    if let Some(map) = &prefs.map {
+                        app.map.restore(map);
+                    }
+                    app.guide.zoom = prefs.guide_zoom;
+                    app.preferences = prefs;
+                }
+                Err(e) => {
+                    app.preferences_error =
+                        Some(format!("Could not load settings. Using defaults. {e}"))
+                }
+            }
+            Ok(Box::new(app))
         }),
     )
 }
@@ -191,6 +208,8 @@ impl App {
             config,
             traffic: Traffic::default(),
             map: map::Map::new(mode),
+            preferences: Default::default(),
+            preferences_error: None,
             signals: Default::default(),
             display: Default::default(),
             page: 0,
@@ -439,7 +458,31 @@ impl eframe::App for App {
                 self.footer(ui, rect(0., r.height() - 29., r.width(), 29.));
             });
         self.guide_window(ctx);
-        self.map.settings(ctx);
+        let applied = self.map.settings(ctx);
+        if applied.is_some() || self.guide.zoom != self.preferences.guide_zoom {
+            if let Some(map) = applied {
+                self.preferences.map = Some(map);
+            }
+            self.preferences.guide_zoom = self.guide.zoom;
+            self.preferences_error =
+                self.preferences.save().err().map(|e| {
+                    format!("Settings changed for this session only. Could not save. {e}")
+                });
+        }
+        if let Some(error) = &self.preferences_error {
+            let dismiss = Window::new("Airscribe settings")
+                .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
+                .collapsible(false)
+                .resizable(false)
+                .show(ctx, |ui| {
+                    ui.set_width(380.);
+                    ui.colored_label(CAUTION, error);
+                    ui.button("Dismiss").clicked()
+                });
+            if dismiss.is_some_and(|r| r.inner == Some(true)) {
+                self.preferences_error = None;
+            }
+        }
         if self.receiver_draft.is_some() {
             self.receiver(ctx)
         }

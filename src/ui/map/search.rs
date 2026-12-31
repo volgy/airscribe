@@ -1,7 +1,7 @@
 use super::*;
 use std::sync::mpsc;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(super) struct Hit {
     pub name: String,
     pub point: Point,
@@ -103,18 +103,27 @@ impl Search {
         }
     }
 
-    pub fn show(&mut self, ui: &mut Ui, query: &mut String, selected: &mut Option<Hit>) -> bool {
+    pub fn show(&mut self, ui: &mut Ui, query: &mut String, focus: bool) -> Option<Hit> {
         self.poll();
-        let mut chosen = false;
+        let mut chosen = None;
+        ui.spacing_mut().item_spacing = vec2(8., 8.);
         ui.horizontal(|ui| {
             let input = ui.add(
                 TextEdit::singleline(query)
-                    .desired_width(445.)
+                    .desired_width(338.)
+                    .margin(Margin::symmetric(10, 9))
                     .char_limit(240)
                     .hint_text("City, airport code or partial street address"),
             );
-            if input.changed() {
-                *selected = None;
+            if focus {
+                input.request_focus();
+                if let Some(mut state) = TextEdit::load_state(ui.ctx(), input.id) {
+                    state.cursor.set_char_range(Some(text::CCursorRange::two(
+                        text::CCursor::new(0),
+                        text::CCursor::new(query.chars().count()),
+                    )));
+                    state.store(ui.ctx(), input.id);
+                }
             }
             let q = query.trim();
             if self.last_query != q {
@@ -130,7 +139,8 @@ impl Search {
                         "Searching…"
                     } else {
                         "Search online"
-                    }),
+                    })
+                    .min_size(vec2(133., 40.)),
                 )
                 .clicked()
             {
@@ -143,18 +153,21 @@ impl Search {
             }
         });
         ui.horizontal(|ui| {
-            ui.colored_label(SOFT, "Search online sends this text to Photon.");
+            ui.label(
+                RichText::new("Online search sends your text to Photon.")
+                    .size(15.)
+                    .color(SOFT),
+            );
             ui.hyperlink_to(
-                "© OpenStreetMap contributors",
+                RichText::new("© OpenStreetMap contributors").size(15.),
                 "https://www.openstreetmap.org/copyright",
             );
         });
         let q = query.trim();
         let online = self.cached.as_ref().filter(|(key, _)| key == q);
         ScrollArea::vertical()
-            .id_salt(("places", q))
-            .max_height(124.)
-            .min_scrolled_height(124.)
+            .id_salt(("places", q, online.is_some()))
+            .max_height(202.)
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 3.;
@@ -176,33 +189,62 @@ impl Search {
                     .and_then(|(_, r)| r.as_ref().ok())
                     .into_iter()
                     .flatten()
-                    .map(|h| (h, "Online"))
-                    .chain(self.local.iter().map(|h| (h, "Offline")));
+                    .map(|h| (h, "ONLINE"))
+                    .chain(self.local.iter().map(|h| (h, "OFFLINE")));
                 for (hit, source) in results {
                     let [lat, lon] = hit.point;
-                    let response = ui.add(
-                        Button::new(&hit.name)
-                            .selected(selected.as_ref() == Some(hit))
-                            .truncate()
-                            .min_size(vec2(ui.available_width(), 23.)),
+                    let (area, response) = ui
+                        .allocate_exact_size(vec2(ui.available_width() - 10., 38.), Sense::click());
+                    let p = ui.painter();
+                    p.rect_filled(
+                        area,
+                        7.,
+                        if response.hovered() || response.has_focus() {
+                            HOVER
+                        } else {
+                            CONTROL
+                        },
                     );
+                    let mut job = text::LayoutJob::simple_singleline(
+                        hit.name.clone(),
+                        FontId::proportional(17.),
+                        INK,
+                    );
+                    job.wrap = text::TextWrapping::truncate_at_width(area.width() - 96.);
+                    let galley = p.layout_job(job);
+                    p.galley(
+                        pos2(area.left() + 10., area.center().y - galley.size().y / 2.),
+                        galley,
+                        INK,
+                    );
+                    right(p, area.right() - 10., area.center().y, source, 12., SOFT);
                     if response
-                        .on_hover_text(format!("{source}   {lat:.5}°, {lon:.5}°\n{}", hit.name))
+                        .on_hover_cursor(CursorIcon::PointingHand)
+                        .on_hover_text(format!("{}\n{lat:.5}°, {lon:.5}°", hit.name))
                         .clicked()
                     {
-                        *selected = Some(hit.clone());
-                        chosen = true;
+                        chosen = Some(hit.clone());
                     }
                 }
                 if self.local.is_empty() && online.is_none() {
-                    ui.colored_label(
-                        SOFT,
-                        if q.len() < 2 {
-                            "Search offline by city or airport. Try KBNA, BNA or Nashville."
+                    ui.add_space(24.);
+                    ui.vertical_centered(|ui| {
+                        if q.chars().count() < 2 {
+                            ui.label(
+                                RichText::new("Search cities and airports offline")
+                                    .size(20.)
+                                    .color(INK),
+                            );
+                            ui.colored_label(SOFT, "Try Nashville, KBNA or BNA.");
                         } else {
-                            "No offline matches. Use Search online for a street or address."
-                        },
-                    );
+                            ui.label(RichText::new("No offline matches").size(20.).color(INK));
+                        }
+                        ui.add_space(10.);
+                        ui.colored_label(
+                            SOFT,
+                            "For a street address, include the city and click Search online.",
+                        );
+                    });
                 }
             });
         chosen

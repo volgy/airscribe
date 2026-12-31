@@ -5,10 +5,15 @@ mod settings;
 use super::*;
 use atlas::{Atlas, Background, View};
 use search::{Hit, Search};
+pub(super) use settings::MapPreferences;
 use settings::{Center, Layers, SettingsDialog};
 use std::sync::LazyLock;
 
 static ATLAS: LazyLock<Atlas> = LazyLock::new(Atlas::new);
+
+fn default_range(mode: Mode) -> f32 {
+    if mode == Mode::Live { 85. } else { 45. }
+}
 
 pub struct Map {
     center: Point,
@@ -20,14 +25,15 @@ pub struct Map {
     cached: Option<Background>,
     dialog: Option<SettingsDialog>,
     search: Search,
-    location: Option<(String, Hit)>,
+    location: Option<Hit>,
+    auto_range: Option<f32>,
 }
 impl Map {
     pub fn new(mode: Mode) -> Self {
         LazyLock::force(&ATLAS);
         Self {
             center: HOME,
-            range: if mode == Mode::Live { 85. } else { 45. },
+            range: default_range(mode),
             source: mode,
             choice: Center::Auto,
             anchor: None,
@@ -36,6 +42,7 @@ impl Map {
             dialog: None,
             search: Search::default(),
             location: None,
+            auto_range: None,
         }
     }
     pub fn dialog_open(&self) -> bool {
@@ -46,7 +53,7 @@ impl Map {
         self.anchor = None;
         if self.choice == Center::Auto {
             self.center = HOME;
-            self.range = if mode == Mode::Live { 85. } else { 45. };
+            self.range = self.auto_range.unwrap_or_else(|| default_range(mode));
         }
     }
     pub fn auto(&mut self, t: &Traffic) {
@@ -132,7 +139,6 @@ impl Map {
             self.range /= zoom;
         }
         self.range = self.range.clamp(1., 350.);
-        let scale = area.height() * 0.5 / self.range;
         let mut view = View {
             center: self.center,
             range: self.range,
@@ -149,63 +155,7 @@ impl Map {
         if self.cached.as_ref().is_none_or(|cache| cache.view != view) {
             self.cached = Some(ATLAS.background(view));
         }
-        let background = self.cached.as_ref().unwrap();
-        p.extend(background.shapes.iter().cloned());
-        if self.layers.grid {
-            for i in -15..=15 {
-                let a = mid + vec2(i as f32 * 62., 0.);
-                let b = mid + vec2(0., i as f32 * 62.);
-                line(
-                    &p,
-                    pos2(a.x, area.top()),
-                    pos2(a.x, area.bottom()),
-                    Color32::from_white_alpha(9),
-                );
-                line(
-                    &p,
-                    pos2(area.left(), b.y),
-                    pos2(area.right(), b.y),
-                    Color32::from_white_alpha(9),
-                );
-            }
-        }
-        if self.layers.rings {
-            let step = [0.5, 1., 2., 5., 10., 15., 20., 25., 50., 75., 100., 150.]
-                .into_iter()
-                .find(|s| *s >= self.range / 3.5)
-                .unwrap_or(150.);
-            for i in 1..=4 {
-                let radius = scale * step * i as f32;
-                let color = rgb(48, 77, 84);
-                p.circle_stroke(mid, radius, (1., color));
-                for j in 0..72 {
-                    let dir = Vec2::angled(j as f32 * std::f32::consts::TAU / 72.);
-                    p.line_segment(
-                        [
-                            mid + dir * radius,
-                            mid + dir * (radius - if j % 3 == 0 { 5. } else { 2. }),
-                        ],
-                        (1., color),
-                    );
-                }
-                let at = mid + vec2(0., radius);
-                if at.y < area.bottom() - 12. {
-                    p.rect_filled(
-                        Rect::from_center_size(at, vec2(49., 14.)),
-                        2.,
-                        rgb(12, 23, 30),
-                    );
-                    p.text(
-                        at,
-                        Align2::CENTER_CENTER,
-                        format!("{} NM", step * i as f32),
-                        FontId::monospace(10.),
-                        SOFT,
-                    );
-                }
-            }
-        }
-        ATLAS.draw_places(ui, &p, background, response.hover_pos());
+        draw_base(ui, &p, self.cached.as_ref().unwrap(), response.hover_pos());
         for axis in [Vec2::X, Vec2::Y] {
             line(&p, mid - axis * 8., mid + axis * 8., SOFT)
         }
@@ -344,4 +294,71 @@ impl Map {
             SOFT,
         );
     }
+}
+
+fn draw_base(ui: &Ui, p: &Painter, background: &Background, pointer: Option<Pos2>) {
+    let View {
+        area,
+        range,
+        layers,
+        ..
+    } = background.view;
+    let mid = area.center();
+    let scale = area.height() * 0.5 / range;
+    p.extend(background.shapes.iter().cloned());
+    if layers.grid {
+        for i in -15..=15 {
+            let a = mid + vec2(i as f32 * 62., 0.);
+            let b = mid + vec2(0., i as f32 * 62.);
+            line(
+                p,
+                pos2(a.x, area.top()),
+                pos2(a.x, area.bottom()),
+                Color32::from_white_alpha(9),
+            );
+            line(
+                p,
+                pos2(area.left(), b.y),
+                pos2(area.right(), b.y),
+                Color32::from_white_alpha(9),
+            );
+        }
+    }
+    if layers.rings {
+        let step = [0.5, 1., 2., 5., 10., 15., 20., 25., 50., 75., 100., 150.]
+            .into_iter()
+            .find(|s| *s >= range / 3.5)
+            .unwrap_or(150.);
+        for i in 1..=4 {
+            let radius = scale * step * i as f32;
+            let color = rgb(48, 77, 84);
+            p.circle_stroke(mid, radius, (1., color));
+            for j in 0..72 {
+                let dir = Vec2::angled(j as f32 * std::f32::consts::TAU / 72.);
+                p.line_segment(
+                    [
+                        mid + dir * radius,
+                        mid + dir * (radius - if j % 3 == 0 { 5. } else { 2. }),
+                    ],
+                    (1., color),
+                );
+            }
+            let at = mid + vec2(0., radius);
+            if at.y < area.bottom() - 12. {
+                p.rect_filled(
+                    Rect::from_center_size(at, vec2(49., 14.)),
+                    2.,
+                    rgb(12, 23, 30),
+                );
+                p.text(
+                    at,
+                    Align2::CENTER_CENTER,
+                    format!("{} NM", step * i as f32),
+                    FontId::monospace(10.),
+                    SOFT,
+                );
+            }
+        }
+    }
+    ATLAS.draw_places(ui, p, background, pointer);
 }
