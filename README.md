@@ -6,7 +6,7 @@ A native Rust receiver and teaching instrument for ADS-B on two data links, 1090
 
 ## Run
 
-Use a current stable Rust toolchain. `cargo run --release` opens the source chooser. Airscribe counts RTL-SDRs in the background. **Start Live** opens the selected radios. **Start Simulation** generates offline I/Q for both links by default. Use **Simulate** to study just one link, regardless of connected hardware. Close the chooser to read the Field Guide with reception stopped.
+Use a current stable Rust toolchain. `cargo run --release` opens the source chooser. While the chooser is open, Airscribe checks the RTL-SDR count in the background once a second. **Rescan** requests an immediate check. **Start Live** opens the selected radios. **Start Simulation** generates offline I/Q for both links by default. Use **Simulate** to study just one link, regardless of connected hardware. Close the chooser to read the Field Guide with reception stopped.
 
 ![Source chooser and live receiver defaults](docs/receivers.png)
 
@@ -14,12 +14,14 @@ Use a current stable Rust toolchain. `cargo run --release` opens the source choo
 
 | RTL-SDRs detected | Live setup |
 | --- | --- |
-| None | Connect a radio and choose **Rescan**. Simulation stays available. |
+| None | Connect a radio and the chooser updates automatically. Simulation stays available. |
 | One | Choose **1090ES** (default) or **UAT** on RTL #0. |
 | Two | Use **Automatic** for both links, or **Manual** to choose a radio per link or disable one. |
 | Three or more | Assign one or two radios explicitly. Unassigned devices stay untouched. |
 
-In Manual, selecting a radio already assigned to the other link swaps the two inputs or moves the radio if the destination is disabled. USB indices can change on reconnection. Rescan and review the assignments and bias settings before restarting. A detected radio may still be busy. Airscribe reports failures on the affected channel and leaves the other running.
+In Manual, selecting a radio already assigned to the other link swaps the two inputs or moves the radio if the destination is disabled. If a selected index disappears, the chooser keeps the draft and disables Live until the selection is valid. A change in the count never restarts or reassigns a running receiver.
+
+USB indices can change on reconnection. A replacement between checks can leave the count unchanged. Review the assignments and bias settings before starting or restarting. A detected radio may still be busy. Airscribe reports failures on the affected channel and leaves the other running.
 
 To skip the chooser, select the links explicitly. `--live` alone still starts both links.
 

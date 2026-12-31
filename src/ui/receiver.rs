@@ -5,33 +5,35 @@ use crate::{
 };
 use std::{sync::mpsc, thread};
 
+#[derive(Hash)]
 enum Scan {
     Idle,
-    Pending(mpsc::Receiver<Result<u32, String>>),
     Found(u32),
     Failed(String),
 }
 
-impl Scan {
-    fn poll(&mut self) {
-        match self {
-            Self::Idle => {
-                let (tx, rx) = mpsc::channel();
-                thread::spawn(move || {
-                    let _ = tx.send(rtl::device_count());
-                });
-                *self = Self::Pending(rx);
-            }
-            Self::Pending(rx) => match rx.try_recv() {
-                Ok(Ok(n)) => *self = Self::Found(n),
-                Ok(Err(e)) => *self = Self::Failed(e),
-                Err(mpsc::TryRecvError::Disconnected) => {
-                    *self = Self::Failed("USB scan failed".into())
+// The chooser owns both ends on the UI side. Dropping it wakes the worker
+// immediately, or lets an in-flight descriptor count finish without blocking UI.
+struct UsbWatch {
+    refresh: mpsc::SyncSender<()>,
+    updates: mpsc::Receiver<Result<u32, String>>,
+}
+
+impl UsbWatch {
+    fn start(
+        interval: Duration,
+        mut count: impl FnMut() -> Result<u32, String> + Send + 'static,
+    ) -> Self {
+        let (refresh, requests) = mpsc::sync_channel(1);
+        let (tx, updates) = mpsc::sync_channel(1);
+        thread::spawn(move || {
+            while tx.send(count()).is_ok() {
+                if let Err(mpsc::RecvTimeoutError::Disconnected) = requests.recv_timeout(interval) {
+                    break;
                 }
-                Err(mpsc::TryRecvError::Empty) => {}
-            },
-            _ => {}
-        }
+            }
+        });
+        Self { refresh, updates }
     }
 }
 
@@ -40,6 +42,8 @@ type Slots = [Option<u32>; 2];
 pub(super) struct Chooser {
     draft: Settings,
     scan: Scan,
+    watch: Option<UsbWatch>,
+    usb_changed: bool,
     manual: Option<Slots>,
     editing_live: bool,
 }
@@ -50,8 +54,34 @@ impl Chooser {
         Self {
             draft,
             scan: Scan::Idle,
+            watch: None,
+            usb_changed: false,
             manual,
             editing_live: false,
+        }
+    }
+
+    fn poll_usb(&mut self) {
+        if matches!(self.scan, Scan::Idle) && self.watch.is_none() {
+            self.watch = Some(UsbWatch::start(Duration::from_secs(1), rtl::device_count));
+        }
+        let Some(watch) = &self.watch else { return };
+        match watch.updates.try_recv() {
+            Ok(Ok(n)) => {
+                if let Scan::Found(previous) = self.scan
+                    && previous > 0
+                    && n != previous
+                {
+                    self.usb_changed = true;
+                }
+                self.scan = Scan::Found(n);
+            }
+            Ok(Err(error)) => self.scan = Scan::Failed(error),
+            Err(mpsc::TryRecvError::Empty) => {}
+            Err(mpsc::TryRecvError::Disconnected) => {
+                self.scan = Scan::Failed("USB scan failed".into());
+                self.watch = None;
+            }
         }
     }
 
@@ -119,7 +149,13 @@ impl Chooser {
                     _ => "Checking USB…",
                 },
             };
-            if source(ui, Mode::Live, active, live, assignment.is_some()) {
+            // A press begun before a USB change must not start a different setup.
+            if ui
+                .push_id(("start-live", &self.scan), |ui| {
+                    source(ui, Mode::Live, active, live, assignment.is_some())
+                })
+                .inner
+            {
                 action = Some(Mode::Live);
             }
             if source(
@@ -134,7 +170,7 @@ impl Chooser {
         });
         ui.horizontal(|ui| {
             let status = match &self.scan {
-                Scan::Idle | Scan::Pending(_) => "Scanning USB…".to_owned(),
+                Scan::Idle => "Scanning USB…".to_owned(),
                 Scan::Found(0) => "No RTL-SDRs detected".to_owned(),
                 Scan::Found(1) => "1 RTL-SDR detected".to_owned(),
                 Scan::Found(n) => format!("{n} RTL-SDRs detected"),
@@ -146,9 +182,18 @@ impl Chooser {
                     matches!(self.scan, Scan::Found(_) | Scan::Failed(_)),
                     Button::new("Rescan"),
                 )
+                .on_hover_text("USB updates automatically every second. Click to check now.")
                 .clicked()
             {
-                self.scan = Scan::Idle;
+                if let Some(watch) = &self.watch {
+                    let _ = watch.refresh.try_send(());
+                } else {
+                    self.scan = Scan::Idle;
+                }
+            }
+            if self.usb_changed && matches!(self.scan, Scan::Found(1..)) {
+                ui.colored_label(CAUTION, "Check assignment and bias")
+                    .on_hover_text("USB devices changed. RTL numbers may have changed too.");
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let title = |links| match links {
@@ -173,9 +218,9 @@ impl Chooser {
                 ui.colored_label(
                     SOFT,
                     if matches!(self.scan, Scan::Failed(_)) {
-                        "Check the librtlsdr installation and rescan, or start simulation."
+                        "Check the librtlsdr installation. Airscribe will retry automatically."
                     } else {
-                        "Connect an RTL-SDR and rescan, or start simulation without hardware."
+                        "Connect an RTL-SDR to enable Live. This dialog updates automatically."
                     },
                 );
                 self.editing_live = false;
@@ -394,7 +439,7 @@ impl Chooser {
 impl App {
     pub(super) fn receiver(&mut self, ctx: &Context) {
         let mut chooser = self.receiver_draft.take().unwrap();
-        chooser.scan.poll();
+        chooser.poll_usb();
         let id = Id::new("receivers");
         let top = (ctx.screen_rect().height() * 0.5 - 285.).max(8.);
         let modal = Modal::new(id)
@@ -548,6 +593,72 @@ mod tests {
     use super::*;
 
     #[test]
+    fn usb_watch_repeats_rescans_and_exits_on_close() {
+        let timeout = Duration::from_secs(2);
+        let mut counts = [0, 1, 2, 1, 0].into_iter();
+        let watch = UsbWatch::start(Duration::from_millis(5), move || {
+            Ok(counts.next().unwrap_or(0))
+        });
+        for expected in [0, 1, 2, 1, 0] {
+            assert_eq!(watch.updates.recv_timeout(timeout).unwrap(), Ok(expected));
+        }
+        drop(watch);
+
+        // Use a long interval so only the button can trigger the second count.
+        let (alive, closed) = mpsc::channel::<()>();
+        let watch = UsbWatch::start(Duration::from_secs(60), move || {
+            let _keep_alive = &alive;
+            Ok(1)
+        });
+        assert_eq!(watch.updates.recv_timeout(timeout).unwrap(), Ok(1));
+        watch.refresh.try_send(()).unwrap();
+        assert_eq!(watch.updates.recv_timeout(timeout).unwrap(), Ok(1));
+        drop(watch);
+        assert_eq!(
+            closed.recv_timeout(timeout),
+            Err(mpsc::RecvTimeoutError::Disconnected)
+        );
+    }
+
+    #[test]
+    fn hotplug_keeps_the_draft_and_recovers_missing_manual_inputs() {
+        let mut chooser = Chooser::new(Settings::default());
+        let (tx, updates) = mpsc::sync_channel(1);
+        let (refresh, _requests) = mpsc::sync_channel(1);
+        chooser.watch = Some(UsbWatch { refresh, updates });
+        let update = |chooser: &mut Chooser, count| {
+            tx.try_send(count).unwrap();
+            chooser.poll_usb();
+            chooser.assignment()
+        };
+        assert_eq!(update(&mut chooser, Ok(0)), None);
+        assert_eq!(
+            update(&mut chooser, Ok(1)),
+            Some(Assignment::Single(Band::Es, 0))
+        );
+        assert!(!chooser.usb_changed);
+        assert_eq!(update(&mut chooser, Ok(2)), Some(Assignment::Auto));
+        assert!(chooser.usb_changed);
+        chooser.assign(0, Some(1));
+        chooser.assign(1, Some(0));
+        chooser.draft.tuning[0].bias = false;
+        chooser.draft.tuning[1].ppm = 12;
+        chooser.draft.simulation = Links::Only(Band::Uat);
+        chooser.poll_usb();
+        assert_eq!(chooser.assignment(), Some(Assignment::Pair([1, 0])));
+        assert_eq!(update(&mut chooser, Ok(1)), None);
+        assert_eq!(update(&mut chooser, Ok(0)), None);
+        assert_eq!(
+            update(&mut chooser, Err("temporarily unavailable".into())),
+            None
+        );
+        assert_eq!(update(&mut chooser, Ok(2)), Some(Assignment::Pair([1, 0])));
+        assert!(!chooser.draft.tuning[0].bias);
+        assert_eq!(chooser.draft.tuning[1].ppm, 12);
+        assert_eq!(chooser.draft.simulation, Links::Only(Band::Uat));
+    }
+
+    #[test]
     fn discovery_defaults_do_not_change_simulation() {
         let mut chooser = Chooser::new(Settings::default());
         assert_eq!(chooser.assignment(), None);
@@ -591,15 +702,20 @@ mod tests {
         theme::apply(&ctx);
         let mut app = App::new(Mode::Off, Settings::default(), None);
         let mut chooser = app.receiver_draft.take().unwrap();
-        for (count, pos, expected) in [
-            (0, pos2(150., 110.), None),
-            (0, pos2(460., 110.), Some(Mode::Demo)),
-            (1, pos2(188., 244.), None),
-            (1, pos2(150., 110.), Some(Mode::Live)),
+        for (initial, on_release, pos, expected) in [
+            (0, 0, pos2(150., 110.), None),
+            (0, 0, pos2(460., 110.), Some(Mode::Demo)),
+            // Don't start a different setup if a radio disappears mid-click.
+            (2, 1, pos2(150., 110.), None),
+            (1, 1, pos2(188., 244.), None),
+            (1, 1, pos2(150., 110.), Some(Mode::Live)),
         ] {
-            chooser.scan = Scan::Found(count);
+            chooser.scan = Scan::Found(initial);
             let mut action = None;
             for pressed in [None, Some(true), Some(false)] {
+                if pressed == Some(false) {
+                    chooser.scan = Scan::Found(on_release);
+                }
                 let mut events = vec![Event::PointerMoved(pos)];
                 if let Some(pressed) = pressed {
                     events.push(Event::PointerButton {
