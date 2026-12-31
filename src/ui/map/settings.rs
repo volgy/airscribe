@@ -73,8 +73,8 @@ impl MapPreferences {
 
 pub(super) struct SettingsDialog {
     choice: Center,
-    lat: String,
-    lon: String,
+    lat: CoordinateField,
+    lon: CoordinateField,
     query: String,
     selected: Option<Hit>,
     focus_search: bool,
@@ -84,17 +84,47 @@ pub(super) struct SettingsDialog {
     preview: Option<Background>,
 }
 
-fn coordinates(lat: &str, lon: &str) -> Option<Point> {
-    let point = [lat.trim().parse().ok()?, lon.trim().parse().ok()?];
-    valid_point(point).then_some(point)
+// Keep full precision for the map even when the field displays rounded degrees.
+struct CoordinateField {
+    text: String,
+    value: Option<f64>,
+}
+
+impl CoordinateField {
+    fn new(degrees: f64) -> Self {
+        let mut field = Self {
+            text: String::new(),
+            value: Some(degrees),
+        };
+        field.format();
+        field
+    }
+
+    fn parse(&mut self, limit: f64) {
+        self.value = self
+            .text
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.abs() <= limit);
+    }
+
+    fn format(&mut self) {
+        if let Some(value) = self.value {
+            self.text = format!("{value:.5}");
+            if self.text == "-0.00000" {
+                self.text.remove(0);
+            }
+        }
+    }
 }
 
 impl SettingsDialog {
     pub fn new(map: &Map) -> Self {
         Self {
             choice: map.choice,
-            lat: map.center[0].to_string(),
-            lon: map.center[1].to_string(),
+            lat: CoordinateField::new(map.center[0]),
+            lon: CoordinateField::new(map.center[1]),
             query: String::new(),
             selected: map.location.clone(),
             focus_search: false,
@@ -108,7 +138,7 @@ impl SettingsDialog {
     fn target(&self, map: &Map) -> Option<Point> {
         match self.choice {
             Center::Auto => Some(map.anchor.unwrap_or(HOME)),
-            Center::Coordinates => coordinates(&self.lat, &self.lon),
+            Center::Coordinates => Some([self.lat.value?, self.lon.value?]),
             Center::Address => self.selected.as_ref().map(|h| h.point),
         }
     }
@@ -116,7 +146,7 @@ impl SettingsDialog {
     fn apply(self, map: &mut Map) -> Option<MapPreferences> {
         let center = match self.choice {
             Center::Auto => SavedCenter::Auto,
-            Center::Coordinates => SavedCenter::Coordinates(coordinates(&self.lat, &self.lon)?),
+            Center::Coordinates => SavedCenter::Coordinates(self.target(map)?),
             Center::Address => SavedCenter::Place(self.selected?),
         };
         let preferences = MapPreferences {
@@ -216,8 +246,8 @@ impl SettingsDialog {
                 if choice == Center::Coordinates
                     && let Some(point) = self.target(map)
                 {
-                    self.lat = point[0].to_string();
-                    self.lon = point[1].to_string();
+                    self.lat = CoordinateField::new(point[0]);
+                    self.lon = CoordinateField::new(point[1]);
                 }
                 if choice == Center::Auto {
                     self.range = map.auto_range.unwrap_or_else(|| default_range(map.source));
@@ -273,21 +303,26 @@ impl SettingsDialog {
                 .enumerate()
                 {
                     let left = x + i as f32 * 258.;
-                    let valid = field.trim().parse::<f64>().is_ok_and(|v| v.abs() <= limit);
+                    let response = ui.put(
+                        rect(left, top + 26., 246., 38.),
+                        TextEdit::singleline(&mut field.text)
+                            .font(FontId::monospace(16.))
+                            .margin(Margin::symmetric(10, 8))
+                            .char_limit(24),
+                    );
+                    if response.changed() {
+                        field.parse(limit);
+                    }
+                    if response.lost_focus() {
+                        field.format();
+                    }
                     label(
                         &p,
                         left,
                         top + 9.,
                         title,
                         16.,
-                        if valid { SOFT } else { CAUTION },
-                    );
-                    ui.put(
-                        rect(left, top + 26., 246., 38.),
-                        TextEdit::singleline(field)
-                            .font(FontId::monospace(16.))
-                            .margin(Margin::symmetric(10, 8))
-                            .char_limit(24),
+                        if field.value.is_some() { SOFT } else { CAUTION },
                     );
                 }
             }
@@ -639,7 +674,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn coordinate_display_rounds_only_the_text() {
+        let mut map = Map::new(Mode::Demo);
+        map.center = [36.123456789, -86.987654321];
+        map.choice = Center::Coordinates;
+        let mut draft = SettingsDialog::new(&map);
+        assert_eq!(draft.lat.text, "36.12346");
+        assert_eq!(draft.lon.text, "-86.98765");
+        assert_eq!(draft.target(&map), Some(map.center));
+        draft.lat.text = "-0.000001".into();
+        draft.lat.parse(90.);
+        draft.lat.format();
+        assert_eq!(draft.lat.text, "0.00000");
+        draft.apply(&mut map).unwrap();
+        assert_eq!(map.center, [-0.000001, -86.987654321]);
+    }
+
+    #[test]
     fn coordinate_limits_and_session_center() {
+        let mut map = Map::new(Mode::Demo);
+        let mut draft = SettingsDialog::new(&map);
+        draft.choice = Center::Coordinates;
+        let mut coordinates = |lat: &str, lon: &str| {
+            draft.lat.text = lat.into();
+            draft.lon.text = lon.into();
+            draft.lat.parse(90.);
+            draft.lon.parse(180.);
+            draft.target(&map)
+        };
         assert_eq!(coordinates("-90", " 180 "), Some([-90., 180.]));
         for (lat, lon) in [
             ("91", "2"),
@@ -650,11 +712,7 @@ mod tests {
         ] {
             assert!(coordinates(lat, lon).is_none());
         }
-        let mut map = Map::new(Mode::Demo);
-        let mut draft = SettingsDialog::new(&map);
-        draft.choice = Center::Coordinates;
-        draft.lat = "35".into();
-        draft.lon = "-86".into();
+        assert_eq!(coordinates("35", "-86"), Some([35., -86.]));
         draft.layers.counties = true;
         draft.apply(&mut map);
         map.reset(Mode::Live);
