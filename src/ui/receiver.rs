@@ -151,23 +151,17 @@ impl Chooser {
                 self.scan = Scan::Idle;
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let choices = [
-                    (Links::Both, "Both links"),
-                    (Links::Only(Band::Es), "1090ES only"),
-                    (Links::Only(Band::Uat), "UAT only"),
-                ];
+                let title = |links| match links {
+                    Links::Both => RichText::new("Both links"),
+                    Links::Only(Band::Es) => RichText::new("1090ES only").color(ES),
+                    Links::Only(Band::Uat) => RichText::new("UAT only").color(UAT),
+                };
                 ComboBox::from_id_salt("sim_links")
                     .width(117.)
-                    .selected_text(
-                        choices
-                            .iter()
-                            .find(|v| v.0 == self.draft.simulation)
-                            .unwrap()
-                            .1,
-                    )
+                    .selected_text(title(self.draft.simulation))
                     .show_ui(ui, |ui| {
-                        for (links, title) in choices {
-                            ui.selectable_value(&mut self.draft.simulation, links, title);
+                        for links in [Links::Both, Links::Only(Band::Es), Links::Only(Band::Uat)] {
+                            ui.selectable_value(&mut self.draft.simulation, links, title(links));
                         }
                     });
                 ui.label("Simulate");
@@ -269,7 +263,7 @@ impl Chooser {
             ui.colored_label(
                 SOFT,
                 if self.draft.tuning.iter().all(|t| t.bias) {
-                    "At start, compare both SAWbird paths to identify the 1090 MHz receiver."
+                    "Automatic assignment requires band-specific filters, such as those in a dual SAWbird."
                 } else {
                     "With either bias tee off, the next start uses #0 for 1090 MHz and #1 for 978 MHz."
                 },
@@ -356,7 +350,15 @@ impl Chooser {
                     ui.painter(),
                     title.left(),
                     title.center().y,
-                    format!("{}   /   {} MHz", band.link(), band.mhz()),
+                    band.link(),
+                    18.,
+                    if enabled { LINKS[i] } else { DIM },
+                );
+                label(
+                    ui.painter(),
+                    title.left() + 63.,
+                    title.center().y,
+                    format!("/   {} MHz", band.mhz()),
                     18.,
                     if enabled { INK } else { SOFT },
                 );

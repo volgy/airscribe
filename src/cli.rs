@@ -25,6 +25,7 @@ Live settings (also prefill the chooser):
 --normal      Assign RTL #0 to 1090 MHz, RTL #1 to 978 MHz
 --swap        Assign RTL #1 to 1090 MHz, RTL #0 to 978 MHz
               Dual only. Auto probes with both bias tees on, else uses #0 on 1090.
+              The probe requires band-specific filters (e.g. a dual SAWbird).
 --agc         Airscribe adaptive tuner gain (default)
 --tuner-agc   Use the RTL-SDR tuner's automatic gain
 --no-agc      Manual gain (20.7 dB on 1090ES, 28.0 dB on UAT)
