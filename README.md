@@ -67,4 +67,8 @@ cargo fmt --check
 
 Protocol references include [The 1090 Megahertz Riddle](https://mode-s.org/1090mhz/content/ads-b/3-airborne-position.html), [FlightAware dump978](https://github.com/flightaware/dump978) and the [archived UAT test vectors](https://github.com/mutability/dump978/blob/master/fec_tests.c). No external decoder executable is required.
 
+## License
+
+Airscribe is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`).
+
 The offline map uses [public-domain Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) data. To regenerate it, place the seven 10m layers listed in [tools/map.py](tools/map.py) from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson) in a directory as `<layer>.json`, removing the `ne_10m_` prefix. Run `python3 tools/map.py DIRECTORY`. Road detail is limited to North America. [Barlow Semi Condensed](assets/Barlow-LICENSE.txt) and [IBM Plex Mono](assets/Plex-LICENSE.txt) are bundled under the SIL Open Font License.

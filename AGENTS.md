@@ -8,6 +8,7 @@ Keep this file concise and current. Update it alongside changes to lasting proje
 - Preserve offline simulation through the same DSP and decoders as live reception. Clearly distinguish simulated data from live traffic.
 - Keep bias power opt-in per receiver. See the [hardware setup](README.md#run) before using `--live --bias`.
 - Packaging is deferred. The application ID is `com.volgy.airscribe`.
+- Airscribe uses `GPL-3.0-only`. Preserve third-party license notices when distributing assets.
 
 ## Development
 
