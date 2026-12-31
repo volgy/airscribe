@@ -1,0 +1,13 @@
+[package]
+name = "airscribe"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+ctrlc = { version = "3.5.3", features = ["termination"] }
+eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
+libloading = "0.8.9"
+rustfft = "6.4.1"
+
+[profile.dev]
+opt-level = 2

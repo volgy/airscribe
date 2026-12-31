@@ -1,0 +1,16 @@
+# Airscribe
+
+Keep this file concise and current. Update it alongside changes to lasting project decisions or development workflows. Leave implementation details and tutorials in [README.md](README.md) and [docs/](docs/).
+
+- Airscribe is a native Rust/egui receiver and teaching tool. Keep the path from I/Q samples to decoded aircraft data easy to explore.
+- ADS-B is the surveillance application. Use **1090ES** (1090 MHz) and **UAT** (978 MHz) for the data links in code, UI and documentation.
+- Keep both receivers independent and concurrent. Keep USB reads and DSP off the UI thread and bound the queues so the display stays responsive.
+- Preserve offline simulation through the same DSP and decoders as live reception. Clearly distinguish simulated data from live traffic.
+- Keep bias power opt-in per receiver. See the [hardware setup](README.md#run) before using `--live --bias`.
+- Packaging is deferred. The application ID is `com.volgy.airscribe`.
+
+## Development
+
+Run `cargo run --release` for simulation. Check UI changes at the minimum window size and at the default size.
+
+For Rust changes, run `cargo fmt --check`, `cargo test --release` and `cargo clippy --release --all-targets -- -D warnings`.

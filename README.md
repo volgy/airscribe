@@ -1,0 +1,70 @@
+# Airscribe
+
+A native Rust receiver and teaching instrument for ADS-B on two data links, 1090 MHz Extended Squitter (1090ES) and 978 MHz Universal Access Transceiver (UAT). Follow a particular aircraft back to a message, a byte, a symbol and the actual complex samples. The map, DSP, demodulators and packet decoders run locally.
+
+![Airscribe overview in simulation](docs/overview.png)
+
+## Run
+
+Use a current stable Rust toolchain. The default starts two simulated I/Q streams and leaves USB devices alone.
+
+```sh
+cargo run --release
+```
+
+For two bias-capable RTL-SDRs feeding the two output ports of an externally unpowered Nooelec SAWbird+ ADS-B, use
+
+```sh
+cargo run --release -- --live --bias
+```
+
+Live reception needs a local librtlsdr with bias-tee support. On macOS, Airscribe checks both Homebrew prefixes and then the system library search path. On the tested Apple Silicon Mac, the existing Homebrew installation worked.
+
+**Power matters.** Each side of this [dual SAWbird](https://www.nooelec.com/store/downloads/dl/file/id/116/product/0/sawbird_ads_b_datasheet_revision_1.pdf) takes bias power separately. Use bias only with a compatible load on that port and no other power source. The [RTL-SDR Blog V3 guide](https://www.rtl-sdr.com/rtl-sdr-blog-v-3-dongles-user-guide/) explains the bias supply and short-circuit risk. With external power, omit `--bias`. The software requests bias off on orderly shutdown, including Ctrl-C. A disconnected device, driver failure or forced process termination can prevent cleanup. The indicator reports driver configuration, without voltage or current sensing.
+
+**Receivers** provides the same controls inside the app. Select bias separately for each side **before** starting live reception. Once live, gain, correction and power changes apply immediately. Device order takes effect at restart. Stop & power down releases both radios. Changing source clears the aircraft list, packet history and held frame.
+
+* When both bias tees are requested, Auto compares 1090 MHz receive power at equal gain before opening the two streams. The SAWbird's 978 MHz path should strongly reject 1090 MHz. The heuristic assigns #1 to 1090 only if it has more than four times the power of #0. Otherwise #0 gets 1090. Without dual bias, Auto uses index order.
+* Use `--normal` or `--swap` to force #0 or #1 onto 1090 MHz. No EEPROM changes are needed. USB indices can change on reconnection.
+* For a headless check, append `--check 30`. For a timed graphical run with frame statistics, append `--benchmark 15`. Times are seconds including startup. FPS counts UI updates. The UI time measures the update function and excludes GPU presentation.
+
+## Explore
+
+* **Overview** shows a north-up map with projected nautical-mile rings about the map center. The simulation starts at Nashville International. Live mode centers on the first decoded aircraft position. Drag, scroll or pinch to navigate and use Fit all to recenter. Select a plane or table row to follow its packets. A circle means course is unknown. Table rows can exist without a position. Positions expire after 45 seconds and tracks after 90 seconds.
+* **RF analysis** shows a 512-point Hann-windowed FFT, smoothed mean power, a falling peak trace, phosphor density and a waterfall for each radio. Hover for frequency and level. Adjust display limits, persistence or contrast. In simulation, change noise and attenuation. In live mode, try gain and frequency correction. Sync bit errors sets the allowable Hamming distance when searching for a UAT sync word.
+* **Packet lab** keeps the newest 1,024 verified packets. Hover over the list to stabilize it, then select a frame. Space toggles Hold. Click a field to locate its first byte and highlight matching bits. Use the arrow buttons to move across the rest of the field. Select Preamble or Sync word to see acquisition timing. Change a bit to observe error detection or correction in a copy. Resume returns to incoming traffic. Sampling continues throughout.
+
+[Try the hands-on lab](docs/teaching.md)
+
+![Packet Lab showing a simulated UAT burst](docs/packet-lab.png)
+
+## Coverage and limits
+
+| Channel | Receive path | Decoded information |
+| --- | --- | --- |
+| 1090ES (1090 MHz) | 2.000 MS/s, 8 µs preamble, hard PPM decisions, CRC-24, DF17/18 | Identification, common airborne altitudes, global even/odd CPR, ground velocity and vertical rate. Other type codes are classified or shown as raw data. |
+| UAT (978 MHz) | 2.083333 MS/s, phase discriminator, 36-bit sync, shortened Reed–Solomon codes | Basic and long downlink state vectors, address qualifiers, selected callsigns, ground uplink deinterleaving, station header and information-frame count. |
+
+Airscribe does not implement general Mode S surveillance decoding, Gillham altitude, surface CPR, every DF18 format, full FIS-B weather products or cross-band identity fusion. DF18 is interpreted as an extended squitter. Tracks are keyed by band and address, so rebroadcasts or non-ICAO addresses can duplicate or conflate tracks. Strong interference, overlapping packets, timing offsets and weak signals can cause missed messages. Timestamps reflect host decode time. The offline vector map uses a local flat projection, approximate data and simple longitude handling. Use for learning and observation only. Do not use for navigation or separation.
+
+## Implementation and checks
+
+Each live channel has a dedicated USB owner and DSP worker with an eight-block bounded queue. The display has bounded packet and spectrum queues and never waits for the next sample block. USB drops count application queue overruns. They cannot detect every possible loss inside hardware or the driver.
+
+| Source | Purpose |
+| --- | --- |
+| [rtl.rs](src/rtl.rs), [engine.rs](src/engine.rs) | Native driver lifetime, radio controls and concurrent streams |
+| [dsp.rs](src/dsp.rs), [fec.rs](src/fec.rs) | Spectrum estimation, demodulation, validation and error correction |
+| [decode.rs](src/decode.rs), [traffic.rs](src/traffic.rs) | Message fields, position pairing and track state |
+| [sim.rs](src/sim.rs) | Generated traffic, modulation, channel noise and occasional correctable UAT errors |
+| [ui](src/ui) | Native egui panels, embedded map and interactive experiments |
+
+```sh
+cargo test --release
+cargo clippy --release --all-targets -- -D warnings
+cargo fmt --check
+```
+
+Protocol references include [The 1090 Megahertz Riddle](https://mode-s.org/1090mhz/content/ads-b/3-airborne-position.html), [FlightAware dump978](https://github.com/flightaware/dump978) and the [archived UAT test vectors](https://github.com/mutability/dump978/blob/master/fec_tests.c). No external decoder executable is required.
+
+The offline map uses [public-domain Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) data. To regenerate it, place the seven 10m layers listed in [tools/map.py](tools/map.py) from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson) in a directory as `<layer>.json`, removing the `ne_10m_` prefix. Run `python3 tools/map.py DIRECTORY`. Road detail is limited to North America. [Barlow Semi Condensed](assets/Barlow-LICENSE.txt) and [IBM Plex Mono](assets/Plex-LICENSE.txt) are bundled under the SIL Open Font License.
