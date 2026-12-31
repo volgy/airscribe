@@ -15,3 +15,5 @@ Keep this file concise and current. Update it alongside changes to lasting proje
 Run `cargo run --release` for simulation. Check UI changes at the minimum window size and at the default size.
 
 For Rust changes, run `cargo fmt --check`, `cargo test --release` and `cargo clippy --release --all-targets -- -D warnings`.
+
+At each meaningful checkpoint, run the relevant checks, commit the completed work, push it and verify the remote branch. Leave unrelated changes untouched.
