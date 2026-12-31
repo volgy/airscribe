@@ -7,7 +7,7 @@ Keep this file concise and current. Update it alongside changes to lasting proje
 - Use [the shared theme](src/ui/theme.rs). Use mint for the logo and 1090ES, blue for UAT, deep yellow for Live and yellow-green for Simulation. Tint link filters and packet selections by link. Give I and Q their own colors on both links (lemon and rose).
 - Support either link alone or both concurrently in live and simulation. A single link uses RTL #0 by default and skips probing. Keep USB reads and DSP off the UI thread and bound the queues.
 - Preserve offline simulation through the same DSP and decoders as live reception. Clearly distinguish simulated data from live traffic.
-- Start with the source chooser and no USB access. Share CLI and dialog defaults (both links, bias on for live, Airscribe AGC). Preserve `--no-bias` and per-channel controls. See [hardware setup](README.md#run).
+- The chooser counts RTL-SDRs in the background on open and Rescan. Only live startup may open radios, probe paths or enable bias. Never reassign running radios automatically. Keep simulation independent of USB and preserve explicit CLI choices, bias-on and Airscribe AGC defaults. See [hardware setup](README.md#run).
 - Keep Field Guide prose in the [Markdown chapters](docs/index.md) shared by GitHub and the offline reader. Keep interactive figures aligned with the [static plots](README.md#editing-the-field-guide).
 - Packaging is deferred. The application ID is `com.volgy.airscribe`.
 - Airscribe uses `GPL-3.0-only`. Preserve third-party license notices when distributing assets.

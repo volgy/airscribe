@@ -40,7 +40,7 @@ fn run() -> Result<(), String> {
         check,
     } = cli::parse(args.into_iter())?;
     if mode == Mode::Live {
-        for &i in settings.links.indices() {
+        for &i in settings.links(mode).indices() {
             let band = decode::BANDS[i];
             let t = settings.tuning[i];
             eprintln!(
@@ -62,7 +62,7 @@ fn run() -> Result<(), String> {
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
         let mut failed = false;
-        for &i in settings.links.indices() {
+        for &i in settings.links(mode).indices() {
             let band = decode::BANDS[i];
             let f = rx.feeds[i].lock().unwrap();
             let s = &f.stats;

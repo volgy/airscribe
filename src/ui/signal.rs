@@ -363,7 +363,7 @@ impl App {
             slot,
             i,
             &self.display,
-            large || self.config.links != Links::Both,
+            large || self.engine.links != Links::Both,
         );
         if s.texture.is_none() || error.is_some() {
             let msg = error
@@ -431,7 +431,7 @@ impl App {
         }
     }
     pub fn analysis(&mut self, ui: &mut Ui, r: Rect) {
-        let channels = self.config.links.indices();
+        let channels = self.engine.links.indices();
         let w = (r.width() + 12.) / channels.len() as f32 - 12.;
         for (column, &i) in channels.iter().enumerate() {
             self.channel(

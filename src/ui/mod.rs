@@ -123,7 +123,7 @@ struct App {
     display: signal::Display,
     page: usize,
     guide: guide::Guide,
-    receiver_draft: Option<Settings>,
+    receiver_draft: Option<receiver::Chooser>,
     filter: usize,
     byte: usize,
     lesson: lesson::Lesson,
@@ -195,7 +195,7 @@ impl App {
             display: Default::default(),
             page: 0,
             guide: Default::default(),
-            receiver_draft: (mode == Mode::Off).then_some(config),
+            receiver_draft: (mode == Mode::Off).then(|| receiver::Chooser::new(config)),
             filter: 0,
             byte: 0,
             lesson: Default::default(),
@@ -226,7 +226,7 @@ impl App {
     }
     fn drain(&mut self, ctx: &Context) {
         let mut incoming = vec![];
-        for &i in self.config.links.indices() {
+        for &i in self.engine.links.indices() {
             let (lines, packets) = {
                 let mut f = self.engine.feeds[i].lock().unwrap();
                 (std::mem::take(&mut f.lines), std::mem::take(&mut f.packets))
@@ -305,7 +305,7 @@ impl App {
             "Receivers",
             self.receiver_draft.is_some(),
         ) {
-            self.receiver_draft = Some(self.config);
+            self.receiver_draft = Some(receiver::Chooser::new(self.config));
         }
     }
 
@@ -321,10 +321,10 @@ impl App {
             rect(r.left(), r.top(), left, top),
             &mut self.traffic,
             self.filter,
-            self.config.links,
+            self.engine.links,
         );
         self.table(ui, rect(r.left(), y, left, r.bottom() - y));
-        let channels = self.config.links.indices();
+        let channels = self.engine.links.indices();
         let h = (top + gap) / channels.len() as f32 - gap;
         for (row, &i) in channels.iter().enumerate() {
             self.channel(
@@ -342,7 +342,7 @@ impl App {
         line(p, r.left_top(), r.right_top(), EDGE);
         let y = r.center().y;
         let mut x = 18.;
-        for &i in self.config.links.indices() {
+        for &i in self.engine.links.indices() {
             let f = self.engine.feeds[i].lock().unwrap();
             let s = &f.stats;
             let source = match (self.engine.mode, s.device) {

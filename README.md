@@ -6,11 +6,22 @@ A native Rust receiver and teaching instrument for ADS-B on two data links, 1090
 
 ## Run
 
-Use a current stable Rust toolchain. `cargo run --release` opens the source chooser. Choose **1090ES only** or **UAT only** for one RTL-SDR, or **Both** (the default) for two independent radios. **Start Live** opens the selected hardware. **Start Simulation** generates the selected I/Q streams offline. Close the chooser to read the Field Guide with reception stopped.
+Use a current stable Rust toolchain. `cargo run --release` opens the source chooser. Airscribe counts RTL-SDRs in the background. **Start Live** opens the selected radios. **Start Simulation** generates offline I/Q for both links by default. Use **Simulate** to study just one link, regardless of connected hardware. Close the chooser to read the Field Guide with reception stopped.
 
 ![Source chooser and live receiver defaults](docs/receivers.png)
 
-**Live reception defaults to bias ON for each selected radio.** The SAWbird is optional. For a passive antenna, external power or any load that cannot accept DC, clear **Bias tee** before starting or use `--no-bias`. To skip the dialog, choose the appropriate command.
+**Live reception defaults to bias ON for each selected radio.** The SAWbird is optional. For a passive antenna, external power or any load that cannot accept DC, clear **Bias tee** before starting or use `--no-bias`.
+
+| RTL-SDRs detected | Live setup |
+| --- | --- |
+| None | Connect a radio and choose **Rescan**. Simulation stays available. |
+| One | Choose **1090ES** (default) or **UAT** on RTL #0. |
+| Two | Use **Automatic** for both links, or **Manual** to choose a radio per link or disable one. |
+| Three or more | Assign one or two radios explicitly. Unassigned devices stay untouched. |
+
+In Manual, selecting a radio already assigned to the other link swaps the two inputs or moves the radio if the destination is disabled. USB indices can change on reconnection. Rescan and review the assignments and bias settings before restarting. A detected radio may still be busy. Airscribe reports failures on the affected channel and leaves the other running.
+
+To skip the chooser, select the links explicitly. `--live` alone still starts both links.
 
 | Source | Command |
 | --- | --- |
@@ -26,8 +37,8 @@ Live reception needs a local librtlsdr with bias-tee support. On macOS, Airscrib
 
 **Receivers** reopens the chooser. Gain, correction and bias apply immediately to the current live setup. When you change links, device index or order, review the settings and choose **Restart Live** to apply them. Closing the dialog during reception discards pending changes. **Stop & power down** releases the active radios. Restarting clears the aircraft list, packet history, held frame and link filter.
 
-* **One link** opens RTL #0 by default, even for UAT. Set **RTL-SDR index** or use `--device N` to pick another connected radio. For example, `--live --978 --device 1 --no-bias` uses only #1 and skips the path probe. USB indices can change on reconnection.
-* **Both links** use RTL #0 and #1. With both bias tees enabled, Auto compares 1090 MHz receive power at equal gain before opening the two streams. The SAWbird's 978 MHz path should strongly reject 1090 MHz. The heuristic assigns #1 to 1090 only if it has more than four times the power of #0. Otherwise #0 gets 1090. Without dual bias, Auto uses index order. Use `--normal` or `--swap` to force #0 or #1 onto 1090 MHz.
+* **One link** uses RTL #0 by default, even for UAT. For example, `--live --978 --device 1 --no-bias` uses only #1 and skips the path probe.
+* **Automatic** uses RTL #0 and #1. With both bias tees enabled, Airscribe compares 1090 MHz receive power at equal gain on live startup. The SAWbird's 978 MHz path should strongly reject 1090 MHz. The heuristic assigns #1 to 1090 only if it has more than four times the power of #0. Otherwise #0 gets 1090. With either bias tee off, Automatic uses index order without probing. Manual assignments also skip the probe. Use `--normal` or `--swap` to force #0 or #1 onto 1090 MHz.
 * For a headless check, append `--check 30`. For a timed graphical run with frame statistics, append `--benchmark 15`. Times are seconds including startup. FPS counts UI updates. The UI time measures the update function and excludes GPU presentation.
 
 ## Gain and command-line options

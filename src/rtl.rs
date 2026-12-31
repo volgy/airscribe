@@ -54,25 +54,43 @@ fn check(operation: &str, code: i32) -> Result<(), String> {
     }
 }
 
+fn library() -> Result<Library, String> {
+    #[cfg(target_os = "macos")]
+    let names = [
+        "/opt/homebrew/lib/librtlsdr.dylib",
+        "/usr/local/lib/librtlsdr.dylib",
+        "librtlsdr.dylib",
+    ];
+    #[cfg(target_os = "windows")]
+    let names = ["rtlsdr.dll"];
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let names = ["librtlsdr.so.0", "librtlsdr.so"];
+    // SAFETY: load the platform's librtlsdr. Keep it alive for all symbol calls.
+    names
+        .iter()
+        .find_map(|name| unsafe { Library::new(name) }.ok())
+        .ok_or_else(|| "Cannot load librtlsdr".to_owned())
+}
+
+/// Enumerate USB descriptors only. Opening a radio and probing the RF paths
+/// are separate live operations. A detected radio may still be busy.
+pub fn device_count() -> Result<u32, String> {
+    let lib = library()?;
+    // SAFETY: signature from rtl-sdr.h. The library outlives the call.
+    unsafe {
+        let count = lib
+            .get::<unsafe extern "C" fn() -> u32>(b"rtlsdr_get_device_count")
+            .map_err(|_| "Missing RTL-SDR enumeration support")?;
+        Ok(count())
+    }
+}
+
 impl Radio {
     pub fn open(index: u32, frequency: u32, rate: u32, tuning: Tuning) -> Result<Self, String> {
-        #[cfg(target_os = "macos")]
-        let names = [
-            "/opt/homebrew/lib/librtlsdr.dylib",
-            "/usr/local/lib/librtlsdr.dylib",
-            "librtlsdr.dylib",
-        ];
-        #[cfg(target_os = "windows")]
-        let names = ["rtlsdr.dll"];
-        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-        let names = ["librtlsdr.so.0", "librtlsdr.so"];
+        let lib = library()?;
         // SAFETY: signatures match rtl-sdr.h. Resolve everything before opening,
         // keep the library loaded through Drop, and never share device pointers.
         unsafe {
-            let lib = names
-                .iter()
-                .find_map(|name| Library::new(name).ok())
-                .ok_or("Cannot load librtlsdr")?;
             macro_rules! sym {
                 ($name:literal, $ty:ty) => {
                     *lib.get::<$ty>(concat!("rtlsdr_", $name).as_bytes())

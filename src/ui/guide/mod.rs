@@ -334,7 +334,7 @@ impl App {
         let detached = self.guide.detached;
         let inspect = self
             .guide
-            .show(ui, r, &self.traffic, self.engine.mode, self.config.links);
+            .show(ui, r, &self.traffic, self.engine.mode, self.engine.links);
         if detached != self.guide.detached {
             self.page = if detached {
                 3

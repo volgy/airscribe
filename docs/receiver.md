@@ -23,11 +23,13 @@ Start with the antenna, feed line and filter. A low-noise amplifier (LNA) near t
 
 A decibel is a ratio. For powers use 10 log₁₀(P₂/P₁). For voltages across the same impedance use 20 log₁₀(V₂/V₁). Doubling the voltage gives four times the power, about +6.02 dB. A dBm measurement refers to 1 mW. A digital full-scale reading in dBFS refers to the converter or a chosen digital normalization. Working backward to antenna power would require calibration at the actual frequency and gain.
 
-**How many radios?** The two centers are 112 MHz apart. Each RTL-SDR samples a span of about 2 MHz in Airscribe. One radio can listen to either link at a time. Choose **1090ES only** or **UAT only** in Receivers and leave the index at #0 for a single connected radio. To listen to both at once, use two radios. You can also try both links in simulation without hardware.
+**How many radios?** The two centers are 112 MHz apart. Each RTL-SDR samples a span of about 2 MHz in Airscribe. With one radio, choose **1090ES** or **UAT** in Receivers. To listen to both at once, use two radios. You can also try both links in simulation without hardware.
+
+**What can USB tell us?** Opening Receivers or clicking **Rescan** counts connected RTL-SDRs. USB cannot identify which antenna or filter is on each input. With two radios, choose **Automatic** to let Airscribe assign the links at startup. Choose **Manual** if you know the wiring or want to leave a radio free. With more than two radios, select the inputs explicitly.
 
 **Power on the coax.** A bias tee carries DC and RF on the same coax. Airscribe defaults to bias on for each selected radio. Use it only with a compatible unpowered load. For a passive antenna or external power, clear **Bias tee** before starting or use `--no-bias`. The on-screen state reports a driver request, with no measurement of actual LNA current. The optional dual SAWbird has two separate filtered paths. See the [manufacturer's data sheet](https://www.nooelec.com/store/downloads/dl/file/id/116/product/0/sawbird_ads_b_datasheet_revision_1.pdf) and the [V3 user guide](https://www.rtl-sdr.com/rtl-sdr-blog-v-3-dongles-user-guide/).
 
-**A practical experiment.** When both bias tees are enabled and Auto is selected, Airscribe briefly tunes both radios to 1090 MHz at equal gain. The UAT filter should reject most of that energy. If the second device measures more than four times the power of the first, the app swaps assignments. That is about 6 dB. Index order is the fallback. This comparison is a heuristic for the filtered setup, so verify it with actual traffic.
+**A practical experiment.** When both bias tees are enabled and Automatic is selected, starting live reception briefly tunes both radios to 1090 MHz at equal gain. The UAT filter should reject most of that energy. If the second device measures more than four times the power of the first, the app swaps assignments. That is about 6 dB. Index order is the fallback. This comparison is a heuristic for the filtered setup, so verify it with actual traffic.
 
 ## Choosing a gain mode
 

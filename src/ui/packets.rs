@@ -98,7 +98,7 @@ impl App {
             13.,
             INK,
         );
-        filters(ui, r, &mut self.filter, self.config.links);
+        filters(ui, r, &mut self.filter, self.engine.links);
         let labels = ["FLIGHT", "ADDRESS", "LINK", "ALT FT", "KT", "TRK", "SEEN"];
         let xs = [0., 0.19, 0.36, 0.49, 0.64, 0.75, 0.87].map(|v| x + v * (r.width() - 20.));
         for (j, name) in labels.iter().enumerate() {
@@ -361,7 +361,7 @@ impl App {
         let x = r.left() + 15.;
         let y = r.top();
         label(&p, x, y + 20., "Verified packets", 20., INK);
-        filters(ui, list, &mut self.filter, self.config.links);
+        filters(ui, list, &mut self.filter, self.engine.links);
         let body = rect(
             list.left() + 2.,
             y + 49.,

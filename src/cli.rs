@@ -1,6 +1,6 @@
 use crate::{
     decode::Band,
-    engine::{Links, Mode, Order, Settings},
+    engine::{Assignment, Links, Mode, Settings},
     gain::{GAINS, GainMode},
     rtl::Tuning,
 };
@@ -8,7 +8,7 @@ use crate::{
 pub const USAGE: &str = "airscribe [--live | --simulation] [--both | --1090 | --978] [OPTIONS]
           [--check SECONDS | --benchmark SECONDS]
 
-No mode       Show the source chooser without opening any radio
+No mode       Detect RTL-SDRs and show the chooser without opening a radio
 --live        Start live reception with bias power ON by default
 --simulation  Start offline simulation
 --both        Receive both links concurrently (default, two RTL-SDRs for live)
@@ -93,14 +93,11 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Options, String> 
             }
             "--normal" | "--swap" => {
                 live_options = true;
-                if settings.order != Order::Auto {
+                if settings.assignment != Assignment::Auto {
                     return Err("Choose one device order".into());
                 }
-                settings.order = if arg == "--swap" {
-                    Order::Swap
-                } else {
-                    Order::Normal
-                };
+                settings.assignment =
+                    Assignment::Pair(if arg == "--swap" { [1, 0] } else { [0, 1] });
             }
             _ => {
                 live_options = true;
@@ -156,24 +153,19 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Options, String> 
             }
         }
     }
-    if let Some(links) = links {
-        settings.links = links;
-    }
+    let links = links.unwrap_or(Links::Both);
     for (i, used) in targeted.into_iter().enumerate() {
-        if used && !settings.links.indices().contains(&i) {
+        if used && !links.indices().contains(&i) {
             return Err(format!(
                 "Radio option targets the disabled {} MHz link",
                 crate::decode::BANDS[i].mhz()
             ));
         }
     }
-    if let Some(device) = device {
-        if settings.links == Links::Both {
-            return Err("--device requires --1090 or --978".into());
-        }
-        settings.device = device;
+    if device.is_some() && links == Links::Both {
+        return Err("--device requires --1090 or --978".into());
     }
-    if settings.links != Links::Both && settings.order != Order::Auto {
+    if links != Links::Both && settings.assignment != Assignment::Auto {
         return Err("--normal and --swap require both links. Use --device N for one link.".into());
     }
     if seconds.is_some() && mode == Mode::Off {
@@ -181,6 +173,14 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Options, String> 
     }
     if mode == Mode::Demo && live_options {
         return Err("Radio options require --live or the interactive chooser".into());
+    }
+    if mode != Mode::Live {
+        settings.simulation = links;
+    }
+    if mode != Mode::Demo
+        && let Links::Only(band) = links
+    {
+        settings.assignment = Assignment::Single(band, device.unwrap_or(0));
     }
     Ok(Options {
         mode,
@@ -201,8 +201,8 @@ mod tests {
         let dialog = options("").unwrap();
         let live = options("--live").unwrap();
         assert_eq!(dialog.mode, Mode::Off);
-        assert_eq!(dialog.settings.links, Links::Both);
-        assert_eq!(live.settings.links, Links::Both);
+        assert_eq!(dialog.settings.links(dialog.mode), Links::Both);
+        assert_eq!(live.settings.links(live.mode), Links::Both);
         assert_eq!(dialog.settings.tuning, live.settings.tuning);
         assert!(
             live.settings
@@ -219,15 +219,19 @@ mod tests {
     fn single_link_for_live_chooser_and_simulation() {
         for (flag, band) in [("--1090", Band::Es), ("--978", Band::Uat)] {
             for prefix in ["", "--simulation", "--live", "--check 3", "--benchmark 2"] {
-                let cfg = options(&format!("{prefix} {flag}")).unwrap().settings;
-                assert_eq!(cfg.links, Links::Only(band));
-                assert_eq!(cfg.device, 0);
+                let opts = options(&format!("{prefix} {flag}")).unwrap();
+                assert_eq!(opts.settings.links(opts.mode), Links::Only(band));
+                if opts.mode == Mode::Demo {
+                    assert_eq!(opts.settings.assignment, Assignment::Auto);
+                } else {
+                    assert_eq!(opts.settings.assignment, Assignment::Single(band, 0));
+                }
             }
         }
         let cfg = options("--device 1 --live --no-bias --978 --gain-978 28")
             .unwrap()
             .settings;
-        assert_eq!(cfg.device, 1);
+        assert_eq!(cfg.assignment, Assignment::Single(Band::Uat, 1));
         assert!(!cfg.tuning[1].bias);
         assert_eq!(cfg.tuning[1].mode, GainMode::Manual);
     }
@@ -238,7 +242,7 @@ mod tests {
         )
         .unwrap()
         .settings;
-        assert_eq!(cfg.order, Order::Swap);
+        assert_eq!(cfg.assignment, Assignment::Pair([1, 0]));
         assert_eq!(
             cfg.tuning[0],
             Tuning {

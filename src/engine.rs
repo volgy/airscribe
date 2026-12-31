@@ -24,11 +24,22 @@ pub enum Mode {
     Off,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Order {
+pub enum Assignment {
     Auto,
-    Normal,
-    Swap,
+    Single(Band, u32),
+    Pair([u32; 2]),
 }
+impl Assignment {
+    pub fn manual_devices(self) -> Option<[Option<u32>; 2]> {
+        match self {
+            Self::Auto => None,
+            Self::Single(Band::Es, id) => Some([Some(id), None]),
+            Self::Single(Band::Uat, id) => Some([None, Some(id)]),
+            Self::Pair(ids) => Some(ids.map(Some)),
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Links {
     Both,
@@ -46,10 +57,9 @@ impl Links {
 }
 #[derive(Clone, Copy)]
 pub struct Settings {
-    pub links: Links,
-    pub device: u32,
+    pub simulation: Links,
+    pub assignment: Assignment,
     pub tuning: [Tuning; 2],
-    pub order: Order,
     pub tolerance: u32,
     pub noise: [f32; 2],
     pub attenuation: [f32; 2],
@@ -57,8 +67,8 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            links: Links::Both,
-            device: 0,
+            simulation: Links::Both,
+            assignment: Assignment::Auto,
             tuning: [
                 Tuning {
                     gain: 207,
@@ -66,7 +76,6 @@ impl Default for Settings {
                 },
                 Tuning::default(),
             ],
-            order: Order::Auto,
             tolerance: 3,
             noise: [1.; 2],
             attenuation: [0.; 2],
@@ -74,19 +83,22 @@ impl Default for Settings {
     }
 }
 impl Settings {
-    fn devices(&self, probe: impl FnOnce() -> bool) -> [Option<u32>; 2] {
-        match self.links {
-            Links::Only(Band::Es) => [Some(self.device), None],
-            Links::Only(Band::Uat) => [None, Some(self.device)],
-            Links::Both => {
-                let swap = match self.order {
-                    Order::Auto => self.tuning.iter().all(|t| t.bias) && probe(),
-                    Order::Swap => true,
-                    Order::Normal => false,
-                };
-                [Some(u32::from(swap)), Some(u32::from(!swap))]
-            }
+    pub fn links(&self, mode: Mode) -> Links {
+        match (mode, self.assignment) {
+            (Mode::Demo, _) => self.simulation,
+            (_, Assignment::Single(band, _)) => Links::Only(band),
+            _ => Links::Both,
         }
+    }
+
+    fn devices(&self, probe: impl FnOnce() -> bool) -> [Option<u32>; 2] {
+        self.assignment.manual_devices().unwrap_or_else(|| {
+            if self.tuning.iter().all(|t| t.bias) && probe() {
+                [Some(1), Some(0)]
+            } else {
+                [Some(0), Some(1)]
+            }
+        })
     }
 }
 
@@ -120,11 +132,13 @@ pub struct Engine {
     pub feeds: [Shared; 2],
     pub settings: Arc<Mutex<Settings>>,
     pub mode: Mode,
+    pub links: Links,
     stop: Arc<AtomicBool>,
     task: Option<JoinHandle<()>>,
 }
 impl Engine {
     pub fn start(mode: Mode, config: Settings) -> Self {
+        let links = config.links(mode);
         let feeds = [Shared::default(), Shared::default()];
         let stop = Arc::new(AtomicBool::new(false));
         let settings = Arc::new(Mutex::new(config));
@@ -132,6 +146,7 @@ impl Engine {
             feeds: feeds.clone(),
             settings: settings.clone(),
             mode,
+            links,
             stop: stop.clone(),
             task: None,
         };
@@ -139,18 +154,29 @@ impl Engine {
             return engine;
         }
         engine.task = Some(thread::spawn(move || {
-            let devices = config.devices(|| mode == Mode::Live && probe(&stop));
+            let devices = if mode == Mode::Live {
+                config.devices(|| probe(&stop))
+            } else {
+                [None; 2]
+            };
             if stop.load(Ordering::Relaxed) {
                 return;
             }
             thread::scope(|scope| {
-                for (i, (feed, device)) in feeds.into_iter().zip(devices).enumerate() {
-                    let Some(index) = device else { continue };
+                for &i in links.indices() {
+                    let feed = feeds[i].clone();
                     let stop = &stop;
                     let settings = &settings;
                     scope.spawn(move || {
                         let mut processor = Processor::new(BANDS[i], &feed);
-                        if mode == Mode::Demo {
+                        if let Some(index) = devices[i] {
+                            feed.lock().unwrap().stats.device = Some(index);
+                            if let Err(e) = live(index, i, &mut processor, settings, stop) {
+                                let mut f = feed.lock().unwrap();
+                                f.stats.error = Some(e);
+                                f.stats.actual = None;
+                            }
+                        } else {
                             let mut sim = Sim::new();
                             let start = Instant::now();
                             let mut deadline = start;
@@ -168,13 +194,6 @@ impl Engine {
                                 if deadline.elapsed() > Duration::from_millis(250) {
                                     deadline = Instant::now()
                                 }
-                            }
-                        } else {
-                            feed.lock().unwrap().stats.device = Some(index);
-                            if let Err(e) = live(index, i, &mut processor, settings, stop) {
-                                let mut f = feed.lock().unwrap();
-                                f.stats.error = Some(e);
-                                f.stats.actual = None;
                             }
                         }
                     });
@@ -386,19 +405,18 @@ mod tests {
     #[test]
     fn single_radio_never_probes_or_opens_a_second_path() {
         let mut config = Settings {
-            links: Links::Only(Band::Uat),
+            assignment: Assignment::Single(Band::Uat, 0),
             ..Settings::default()
         };
         let no_probe = || panic!("unexpected radio probe");
         assert_eq!(config.devices(no_probe), [None, Some(0)]);
-        config.device = 3;
-        config.links = Links::Only(Band::Es);
+        config.assignment = Assignment::Single(Band::Es, 3);
         assert_eq!(config.devices(no_probe), [Some(3), None]);
-        config.links = Links::Both;
+        config.assignment = Assignment::Auto;
         assert_eq!(config.devices(|| true), [Some(1), Some(0)]);
         config.tuning[1].bias = false;
         assert_eq!(config.devices(no_probe), [Some(0), Some(1)]);
-        config.order = Order::Swap;
-        assert_eq!(config.devices(no_probe), [Some(1), Some(0)]);
+        config.assignment = Assignment::Pair([3, 2]);
+        assert_eq!(config.devices(no_probe), [Some(3), Some(2)]);
     }
 }
