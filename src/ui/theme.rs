@@ -17,8 +17,8 @@ pub(super) const UAT: Color32 = rgb(87, 188, 255);
 pub(super) const LINKS: [Color32; 2] = [ES, UAT];
 pub(super) const CAUTION: Color32 = rgb(255, 153, 78);
 pub(super) const FAULT: Color32 = rgb(255, 139, 127);
-pub(super) const TRACE_I: Color32 = ES;
-pub(super) const TRACE_Q: Color32 = UAT;
+pub(super) const TRACE_I: Color32 = rgb(255, 232, 105);
+pub(super) const TRACE_Q: Color32 = rgb(255, 128, 178);
 pub(super) const REFERENCE: Color32 = rgb(184, 197, 207);
 
 pub(super) fn source_color(mode: Mode) -> Color32 {
@@ -98,10 +98,12 @@ mod tests {
     }
 
     #[test]
-    fn distinguish_sources_links_and_selection() {
+    fn distinguish_sources_links_traces_and_selection() {
         let roles = [
             ES,
             UAT,
+            TRACE_I,
+            TRACE_Q,
             source_color(Mode::Live),
             source_color(Mode::Demo),
             FOCUS,
@@ -128,6 +130,8 @@ mod tests {
             INK,
             ES,
             UAT,
+            TRACE_I,
+            TRACE_Q,
             CAUTION,
             FAULT,
             source_color(Mode::Live),

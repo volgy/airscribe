@@ -14,7 +14,7 @@ Open **Packet lab**, filter **1090ES**, and select a packet. Start at **Byte 000
 
 ## 2. What if amplitude carries almost no information?
 
-Filter **UAT** and choose a long UAT packet. Compare its I (mint circles) and Q (blue squares) traces with the 1090 MHz example. Select **Sync word** to see how the burst begins, then return to the first data byte.
+Filter **UAT** and choose a long UAT packet. Compare its I (lemon-yellow circles) and Q (rose-pink squares) traces with the 1090 MHz example. Select **Sync word** to see how the burst begins, then return to the first data byte.
 
 * A complex sample is a point in the I/Q plane. Multiplying the second sample by the conjugate of the first gives a vector whose angle is the change in phase.
 * The receiver estimates a threshold from the known ones and zeros of the sync word. A phase change above the silver threshold line gives a one. At 2.083333 MS/s, each two-sample decision spans about 0.96 µs.
