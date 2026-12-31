@@ -33,6 +33,7 @@ Live reception needs a local librtlsdr with bias-tee support. On macOS, Airscrib
 * **Overview** shows a north-up map with projected nautical-mile rings about the map center. The simulation starts at Nashville International. Live mode centers on the first decoded aircraft position. Drag, scroll or pinch to navigate and use Fit all to recenter. Select a plane or table row to follow its packets. A circle means course is unknown. Table rows can exist without a position. Positions expire after 45 seconds and tracks after 90 seconds.
 * **RF analysis** shows a 512-point Hann-windowed FFT, smoothed mean power, a falling peak trace, phosphor density and a waterfall for each radio. Hover for frequency and level. Adjust display limits, persistence or contrast. In simulation, change noise and attenuation. In live mode, try gain and frequency correction. Sync bit errors sets the allowable Hamming distance when searching for a UAT sync word.
 * **Packet lab** keeps the newest 1,024 verified packets. Hover over the list to stabilize it, then select a frame. Space toggles Hold. Click a field to locate its first byte and highlight matching bits. Use the arrow buttons to move across the rest of the field. Select Preamble or Sync word to see acquisition timing. Change a bit to observe error detection or correction in a copy. Resume returns to incoming traffic. Sampling continues throughout.
+* **Field guide** opens an offline, searchable book. Select an antenna, explore the spectrum, move a 1090ES pulse, change the UAT carrier error or investigate aliasing. Pop out the guide to work alongside the receivers.
 
 [Read the Airscribe Field Guide](docs/index.md) · [Try the hands-on lab](docs/teaching.md)
 
@@ -66,6 +67,12 @@ cargo fmt --check
 ```
 
 Protocol references include [The 1090 Megahertz Riddle](https://mode-s.org/1090mhz/content/ads-b/3-airborne-position.html), [FlightAware dump978](https://github.com/flightaware/dump978) and the [archived UAT test vectors](https://github.com/mutability/dump978/blob/master/fec_tests.c). No external decoder executable is required.
+
+### Editing the Field Guide
+
+Edit the chapters linked in [the guide index](docs/index.md). Each top-level heading starts a chapter and each second-level heading starts a section. The reader in [src/ui/guide](src/ui/guide) embeds the Markdown at compile time. It renders paragraphs, inline emphasis, links, lists, code blocks and tables with two to four columns. A figure path selects its interactive counterpart. The antenna and spectrum figures read their data from the first table in their section.
+
+Regenerate the four static plots with `python3 tools/guide_figures.py`. After editing the aircraft drawing, run `rsvg-convert docs/figures/antennas.svg -o docs/figures/antennas.png` and check the numbered hotspots in the app. The Rust tests exercise every section at three window sizes.
 
 ## License
 

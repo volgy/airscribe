@@ -7,6 +7,7 @@ Keep this file concise and current. Update it alongside changes to lasting proje
 - Keep both receivers independent and concurrent. Keep USB reads and DSP off the UI thread and bound the queues so the display stays responsive.
 - Preserve offline simulation through the same DSP and decoders as live reception. Clearly distinguish simulated data from live traffic.
 - Keep bias power opt-in per receiver. See the [hardware setup](README.md#run) before using `--live --bias`.
+- Keep Field Guide prose in the [Markdown chapters](docs/index.md) shared by GitHub and the offline reader. Keep interactive figures aligned with the [static plots](README.md#editing-the-field-guide).
 - Packaging is deferred. The application ID is `com.volgy.airscribe`.
 - Airscribe uses `GPL-3.0-only`. Preserve third-party license notices when distributing assets.
 

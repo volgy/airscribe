@@ -1,3 +1,4 @@
+mod guide;
 mod lesson;
 mod map;
 mod packets;
@@ -123,6 +124,7 @@ struct App {
     signals: [signal::Scope; 2],
     display: signal::Display,
     page: usize,
+    guide: guide::Guide,
     receiver_open: bool,
     filter: usize,
     byte: usize,
@@ -153,6 +155,10 @@ pub fn run(mode: Mode, config: Settings, duration: Option<f32>) -> eframe::Resul
         options,
         Box::new(move |cc| {
             let mut fonts = FontDefinitions::default();
+            fonts.families.insert(
+                guide::reading_family(),
+                fonts.families[&FontFamily::Proportional].clone(),
+            );
             for (name, bytes, family) in [
                 (
                     "Barlow",
@@ -197,6 +203,7 @@ impl App {
             signals: Default::default(),
             display: Default::default(),
             page: 0,
+            guide: Default::default(),
             receiver_open: false,
             filter: 0,
             byte: 0,
@@ -257,11 +264,17 @@ impl App {
         }
         label(p, 63., y - 1., "AIRSCRIBE", 25., INK);
         line(p, pos2(184., y - 13.), pos2(184., y + 13.), EDGE);
-        for (i, name) in ["Overview", "RF analysis", "Packet lab"].iter().enumerate() {
+        for (i, name) in ["Overview", "RF analysis", "Packet lab", "Field guide"]
+            .iter()
+            .enumerate()
+        {
             let x = 200. + 107. * i as f32;
             let area = rect(x, r.top(), 103., r.height());
             let res = hit(ui, area, name);
             if res.clicked() {
+                if i == 3 {
+                    self.guide.dock(self.page);
+                }
                 self.page = i;
                 self.snapshot.clear();
                 self.log_scroll = 0;
@@ -416,7 +429,11 @@ impl eframe::App for App {
         {
             ctx.send_viewport_cmd(ViewportCommand::Close);
         }
-        if ctx.input(|i| i.key_pressed(egui::Key::Space)) && !self.receiver_open {
+        if ctx.input(|i| i.key_pressed(egui::Key::Space))
+            && !self.receiver_open
+            && self.page != 3
+            && !ctx.wants_keyboard_input()
+        {
             self.hold()
         }
         CentralPanel::default()
@@ -428,10 +445,12 @@ impl eframe::App for App {
                 match self.page {
                     0 => self.dashboard(ui, body),
                     1 => self.analysis(ui, body),
-                    _ => self.lab(ui, body),
+                    2 => self.lab(ui, body),
+                    _ => self.read_guide(ui, body),
                 }
                 self.footer(ui, rect(0., r.height() - 29., r.width(), 29.));
             });
+        self.guide_window(ctx);
         if self.receiver_open {
             self.receiver(ctx)
         }

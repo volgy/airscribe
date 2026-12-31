@@ -76,7 +76,7 @@ See [ICAO's VHF data link overview](https://www.icao.int/sites/default/files/APA
 
 **Distance measuring equipment.** The airplane interrogates a DME station with pairs of pulses. The station answers on a paired channel 63 MHz away. The aircraft recognizes replies corresponding to its own irregular interrogation times among replies to many aircraft. Remove the prescribed station delay, multiply the remaining round-trip time by the speed of light, then divide by two. A residual 123.5 µs gives about 10 nautical miles of slant range. Directly above the station, height alone can explain a substantial reading.
 
-**Satellite ranging.** GPS, Galileo, GLONASS and BeiDou are constellations. A GNSS antenna receives overlapping signals from many spacecraft. A receiver aligns a local ranging code with each satellite and estimates delay. The receiver clock adds a shared unknown to the ranges. A basic three-dimensional solution therefore needs at least four independent measurements. Which signals enter the solution depends on the installed receiver. GPS L1, L2 and L5 are examples, not a promise of three-frequency equipment.
+**Satellite ranging.** GPS, Galileo, GLONASS and BeiDou are constellations. A GNSS antenna receives overlapping signals from many spacecraft. A receiver aligns a local ranging code with each satellite and estimates delay. The receiver clock adds a shared unknown to the ranges. A basic three-dimensional solution therefore needs at least four independent measurements. Which signals enter the solution depends on the installed receiver. The spectrum chart shows GPS L1, L2 and L5 as examples.
 
 **Augmentation.** A satellite-based augmentation system such as WAAS broadcasts corrections and integrity information over a satellite path. A ground-based augmentation system (GBAS) sends local information via VHF data broadcast. The aircraft combines that information with its own observations. An antenna receiving GNSS does not broadcast the airplane's position back to the GNSS satellites.
 
@@ -90,11 +90,31 @@ An extended squitter is a transmission that needs no interrogation. ADS-B Out se
 
 **Who measured the position?** A ground network performing multilateration compares the times at which several synchronized receivers observed the same transmission. The aircraft need not include its coordinates. A space-based ADS-B receiver instead listens for an aircraft's own 1090ES report from orbit. Neither requires a special multilateration or space-based antenna on the transmitting aircraft.
 
-**Who sent this report?** In the US, ADS-R rebroadcasts reports between links. TIS-B can send ground-surveillance tracks to aircraft. One aircraft may therefore be represented by multiple received reports. A 24-bit identifier, a callsign and the four octal digits of a squawk answer different questions. Airscribe tracks by link and address. It does not fuse these reports into a guaranteed count of distinct aircraft.
+**Who sent this report?** In the US, ADS-B Rebroadcast (ADS-R) relays reports between links. Traffic Information Service–Broadcast (TIS-B) can send ground-surveillance tracks to aircraft. One aircraft may therefore be represented by multiple received reports. A 24-bit identifier, a callsign and the four octal digits of a squawk answer different questions. Airscribe tracks by link and address. It does not fuse these reports into a guaranteed count of distinct aircraft.
 
 **Collision avoidance.** ACAS describes a family of airborne collision avoidance systems. TCAS II can interrogate nearby transponders, measure range and bearing, and use altitude reports to assess encounters. An upper directional array and a lower antenna help maintain coverage as relative geometry changes. Hybrid surveillance can use ADS-B to reduce interrogations. FLARM, common in gliding, exchanges position and predicted movement using a separate regional radio system. Around 868 MHz in Europe and 915 MHz in North America are representative examples.
 
 See the [EUROCONTROL ACAS guide](https://www.eurocontrol.int/sites/default/files/2025-09/eurocontrol-safety-acas-guide-5-0.pdf), [FAA ADS-B In services](https://www.faa.gov/air_traffic/technology/adsb/pilot) and [PowerFLARM installation manual](https://www.flarm.com/wp-content/uploads/2024/03/FTD-077-PowerFLARM-Fusion-Installation-Manual.pdf).
+
+## One service, two data links
+
+**Automatic Dependent Surveillance–Broadcast** explains what the aircraft is doing. Automatic means the avionics send reports without a pilot keying a microphone or a radar asking a question. Dependent means the reports depend on onboard position and other data sources. Surveillance is the use of those reports to follow traffic. Broadcast means many receivers can listen to the same transmission.
+
+In the United States two radio links can carry ADS-B. The message formats and even the physical quantities that reveal the bits are different. Start with a single position report and compare the two paths through Airscribe.
+
+| Question | 1090ES | UAT |
+| --- | --- | --- |
+| What does the name mean? | 1090 MHz Extended Squitter | Universal Access Transceiver |
+| Where is the carrier? | 1090 MHz | 978 MHz |
+| What reveals the bit? | Time of a pulse in a 1 µs interval | Direction of phase rotation in a 0.96 µs interval |
+| How does the burst start? | Four pulses in 8 µs | A 36-bit synchronization word |
+| How much traffic data? | 112 bits including parity for an extended squitter | 18 or 34 data bytes plus parity |
+| What happens to a damaged report? | Airscribe rejects a nonzero CRC | Reed–Solomon can repair some byte errors |
+| What puts a marker on the map? | A recent pair of compatible airborne position reports | One usable absolute position |
+
+**Try a prediction.** Both aircraft have just appeared in the table. One is still missing from the map. What would you look for in the packet log? Check which link supplied the track. An identification message can supply a callsign without a position. A perfectly decoded airborne position on 1090ES can still be waiting for its partner.
+
+Follow [a pulse into a position report](1090es.md) or [a phase change into a UAT state vector](uat.md). For service terminology see the [FAA surveillance systems chapter](https://www.faa.gov/air_traffic/publications/aim_html/chap4_section_5.html).
 
 ## Measuring the world with echoes
 

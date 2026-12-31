@@ -82,7 +82,7 @@ The address qualifier matters when distinguishing direct traffic, alternative ad
 
 A UAT receiver can hear traffic without hearing a ground station. A ground uplink is a distinct kind of transmission. Its header includes station position and validity, timing information, application-data validity, slot and site fields. Within the application area a two-byte information-frame header contains a nine-bit length and a four-bit type, with reserved bits between. Length counts the following data bytes.
 
-FIS-B is a US ground broadcast service for products such as radar mosaics, weather observations and aeronautical notices. Decoding one uplink does not necessarily yield a whole product. Product identification, time interpretation, segment assembly and content decoding are additional steps. Airscribe currently reports the header and counts bounded information frames. It does not display decoded weather products.
+Flight Information Service–Broadcast (FIS-B) is a US ground broadcast service for products such as radar mosaics, weather observations and aeronautical notices. Decoding one uplink does not necessarily yield a whole product. Product identification, time interpretation, segment assembly and content decoding are additional steps. Airscribe currently reports the header and counts bounded information frames. It does not display decoded weather products.
 
 A quiet UAT plot is a useful diagnostic exercise. Check sample throughput, assigned filter path, gain and noise before counting candidates. Ground coverage depends on geometry, and many aircraft use 1090ES. A zero valid-message count alone cannot distinguish a quiet channel from a receiver fault. Switch to simulation to study a known waveform without relying on local traffic.
 
