@@ -67,7 +67,7 @@ impl App {
                 RichText::new("LIVE SETTINGS")
                     .monospace()
                     .size(13.)
-                    .color(source_color(Mode::Live)),
+                    .color(SOFT),
             );
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let hint = if active == Mode::Live {
@@ -95,28 +95,11 @@ impl App {
         for i in 0..BANDS.len() {
             self.radio_controls(ui, i);
         }
-        ui.separator();
-        let power = match self.config.tuning.map(|t| t.bias) {
-            [true, true] => "BOTH ON",
-            [false, false] => "BOTH OFF",
-            [true, false] => "1090 ONLY",
-            [false, true] => "978 ONLY",
-        };
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(format!("BIAS   /   {power}"))
-                    .monospace()
-                    .size(14.)
-                    .color(if self.config.tuning.iter().any(|t| t.bias) {
-                        CAUTION
-                    } else {
-                        SOFT
-                    }),
-            );
-            ui.label("DC on coax. Use only with compatible, unpowered loads.");
-        });
-        if active != Mode::Off && ui.button("Stop & power down").clicked() {
-            *action = Some(Mode::Off);
+        if active != Mode::Off {
+            ui.separator();
+            if ui.button("Stop & power down").clicked() {
+                *action = Some(Mode::Off);
+            }
         }
     }
     fn radio_controls(&mut self, ui: &mut Ui, i: usize) {
@@ -131,7 +114,7 @@ impl App {
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new(format!("{}   /   {} MHz", band.link(), band.mhz()))
-                    .color(LINKS[i])
+                    .color(INK)
                     .size(18.),
             );
             if let Some(id) = device {
@@ -153,7 +136,10 @@ impl App {
                     style.corner_radius = CornerRadius::same(4);
                     style.bg_stroke = Stroke::new(1_f32, SOFT);
                 }
-                ui.checkbox(&mut t.bias, "Bias tee");
+                ui.checkbox(&mut t.bias, "Bias tee · DC on coax")
+                    .on_hover_text(
+                        "Enable only for a compatible, unpowered load. Disable for external power.",
+                    );
             });
         });
         ui.push_id(i, |ui| gain(ui, t, actual));
@@ -174,25 +160,18 @@ fn source(ui: &mut Ui, mode: Mode, active: Mode) -> bool {
     let res = res.on_hover_cursor(CursorIcon::PointingHand);
     let p = ui.painter();
     let hot = res.hovered() || res.has_focus();
-    p.rect_filled(r, 12., color.gamma_multiply(if hot { 0.22 } else { 0.10 }));
+    p.rect_filled(r, 12., if hot { HOVER } else { CONTROL });
     p.rect_stroke(
         r,
         12.,
-        (
-            1.,
-            if hot {
-                color
-            } else {
-                color.gamma_multiply(0.5)
-            },
-        ),
+        (1., if hot { color } else { EDGE }),
         StrokeKind::Inside,
     );
     let x = r.left() + 18.;
     let y = r.top();
     let verb = if mode == active { "Restart" } else { "Start" };
     label(p, x, y + 29., format!("{verb} {caption}"), 24., color);
-    label(p, x, y + 61., description, 16., INK);
+    label(p, x, y + 61., description, 16., SOFT);
     let a = pos2(r.right() - 33., y + 29.);
     p.arrow(a, vec2(16., 0.), Stroke::new(2_f32, color));
     res.clicked()

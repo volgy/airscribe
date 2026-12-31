@@ -1,4 +1,4 @@
-//! Color communicates a role. Mint and sky blue belong only to the two RF links.
+//! Color communicates a role. The logo keeps its original mint in either source mode.
 use super::*;
 
 pub(super) const fn rgb(r: u8, g: u8, b: u8) -> Color32 {
@@ -11,10 +11,11 @@ pub(super) const EDGE: Color32 = rgb(42, 58, 68);
 pub(super) const INK: Color32 = rgb(225, 235, 239);
 pub(super) const SOFT: Color32 = rgb(158, 178, 190);
 pub(super) const DIM: Color32 = rgb(125, 148, 161);
-pub(super) const ES: Color32 = rgb(85, 238, 188);
+pub(super) const BRAND: Color32 = rgb(85, 238, 188);
+pub(super) const ES: Color32 = BRAND;
 pub(super) const UAT: Color32 = rgb(87, 188, 255);
 pub(super) const LINKS: [Color32; 2] = [ES, UAT];
-pub(super) const CAUTION: Color32 = rgb(249, 190, 93);
+pub(super) const CAUTION: Color32 = rgb(255, 153, 78);
 pub(super) const FAULT: Color32 = rgb(255, 139, 127);
 pub(super) const TRACE_I: Color32 = INK;
 pub(super) const TRACE_Q: Color32 = rgb(247, 159, 205);
@@ -22,8 +23,8 @@ pub(super) const REFERENCE: Color32 = rgb(184, 197, 207);
 
 pub(super) fn source_color(mode: Mode) -> Color32 {
     match mode {
-        Mode::Live => rgb(208, 235, 117),
-        Mode::Demo => rgb(208, 171, 255),
+        Mode::Live => rgb(249, 190, 93),
+        Mode::Demo => rgb(208, 235, 117),
         Mode::Off => SOFT,
     }
 }
@@ -129,6 +130,10 @@ mod tests {
         }
         for fg in [SOFT, ES, UAT, INK, REFERENCE] {
             check(fg, ROW_SELECTED);
+        }
+        for mode in [Mode::Live, Mode::Demo] {
+            check(source_color(mode), CONTROL);
+            check(source_color(mode), HOVER);
         }
         check(INK, SELECTED);
         check(FOCUS, SELECTED);

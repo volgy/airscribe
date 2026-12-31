@@ -51,7 +51,7 @@ cargo run --release -- --simulation --benchmark 15
 
 ## Explore
 
-Mint identifies 1090ES and sky blue identifies UAT across the map, spectra, packet views and Field Guide. Lime marks live reception and lavender marks simulation. Selections use slate with white highlights. Amber draws attention to power, clipping or an edited bit. Coral flags errors and rejected frames.
+Mint identifies 1090ES and sky blue identifies UAT across the map, spectra, packet views and Field Guide. Deep yellow marks live reception and yellow-green marks simulation. Selections use slate with white highlights. Orange draws attention to clipping or an edited bit. Coral flags errors and rejected frames.
 
 * **Overview** shows a north-up map with projected nautical-mile rings about the map center. The simulation starts at Nashville International. Live mode centers on the first decoded aircraft position. Drag, scroll or pinch to navigate and use Fit all to recenter. Select a plane or table row to follow its packets. A circle means course is unknown. Table rows can exist without a position. Positions expire after 45 seconds and tracks after 90 seconds.
 * **RF analysis** shows a 512-point Hann-windowed FFT, smoothed mean power, a falling peak trace, phosphor density and a waterfall for each radio. Hover for frequency and level. Adjust display limits, persistence or contrast. In simulation, change noise and attenuation. In live mode, select a gain mode for each band and drag or click the ppm value to change frequency correction. Sync bit errors sets the allowable Hamming distance when searching for a UAT sync word.

@@ -238,7 +238,7 @@ impl App {
             let t = center + vec2(0., i as f32 * 7. - 11.);
             let w = 16. - i as f32 * 3.;
             for sign in [-1., 1.] {
-                p.line_segment([t, t + vec2(w * sign, 7.)], Stroke::new(3.5_f32, FOCUS));
+                p.line_segment([t, t + vec2(w * sign, 7.)], Stroke::new(3.5_f32, BRAND));
             }
         }
         label(p, 63., y - 1., "AIRSCRIBE", 25., INK);
@@ -339,7 +339,7 @@ impl App {
             let (state, status_color) = if s.error.is_some() {
                 ("ERROR", FAULT)
             } else if s.actual.is_some_and(|a| a.bias) {
-                ("BIAS ON", CAUTION)
+                ("BIAS ON", INK)
             } else if s.actual.is_some() {
                 ("BIAS OFF", SOFT)
             } else {
