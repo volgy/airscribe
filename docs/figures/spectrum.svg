@@ -1,108 +1,129 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="762" viewBox="0 0 1080 762" font-family="monospace">
 <title>01  /  CIVIL AIRCRAFT     MHz  ·  LOG SCALE</title>
 <rect width="100%" height="100%" rx="10" fill="#0c171f"/>
-<text x="32.0" y="40.0" text-anchor="start" font-size="21" fill="#55eebc">01  /  CIVIL AIRCRAFT     MHz  ·  LOG SCALE</text>
-<text x="696.0" y="40.0" text-anchor="start" font-size="18" fill="#57bcff">Receive</text>
-<text x="826.0" y="40.0" text-anchor="start" font-size="18" fill="#f9be5d">Transmit</text>
-<text x="956.0" y="40.0" text-anchor="start" font-size="18" fill="#55eebc">Both</text>
-<text x="226.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">0.1</text>
-<path d="M226.0 90.0 L226.0 741.0" stroke="#2a404e" stroke-width="1"/>
-<text x="341.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">1</text>
-<path d="M341.0 90.0 L341.0 741.0" stroke="#2a404e" stroke-width="1"/>
-<text x="456.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">10</text>
-<path d="M456.0 90.0 L456.0 741.0" stroke="#2a404e" stroke-width="1"/>
-<text x="571.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">100</text>
-<path d="M571.0 90.0 L571.0 741.0" stroke="#2a404e" stroke-width="1"/>
-<text x="686.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">1000</text>
-<path d="M686.0 90.0 L686.0 741.0" stroke="#2a404e" stroke-width="1"/>
-<text x="801.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">10000</text>
-<path d="M801.0 90.0 L801.0 741.0" stroke="#2a404e" stroke-width="1"/>
-<text x="24.0" y="113.0" text-anchor="start" font-size="17" fill="#e1ebef">NDB / ADF</text>
-<text x="1056.0" y="113.0" text-anchor="end" font-size="17" fill="#57bcff">0.190–0.535</text>
-<path d="M208.0 107.0 L884.0 107.0" stroke="#2a404e" stroke-width="1"/>
-<path d="M258.1 107.0 L309.8 107.0" stroke="#57bcff" stroke-width="10"/>
-<text x="24.0" y="142.0" text-anchor="start" font-size="17" fill="#e1ebef">HF</text>
-<text x="1056.0" y="142.0" text-anchor="end" font-size="17" fill="#55eebc">2.85–22</text>
-<path d="M208.0 136.0 L884.0 136.0" stroke="#2a404e" stroke-width="1"/>
-<path d="M393.3 136.0 L495.4 136.0" stroke="#55eebc" stroke-width="10"/>
-<text x="24.0" y="171.0" text-anchor="start" font-size="17" fill="#e1ebef">Marker beacon</text>
-<text x="1056.0" y="171.0" text-anchor="end" font-size="17" fill="#57bcff">75</text>
-<path d="M208.0 165.0 L884.0 165.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="556.6" cy="165.0" r="6" fill="#57bcff"/>
-<text x="24.0" y="200.0" text-anchor="start" font-size="17" fill="#e1ebef">VOR / localizer</text>
-<text x="1056.0" y="200.0" text-anchor="end" font-size="17" fill="#57bcff">108–117.975</text>
-<path d="M208.0 194.0 L884.0 194.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="577.0" cy="194.0" r="6" fill="#57bcff"/>
-<text x="24.0" y="229.0" text-anchor="start" font-size="17" fill="#e1ebef">VHF COM</text>
-<text x="1056.0" y="229.0" text-anchor="end" font-size="17" fill="#55eebc">117.975–137</text>
-<path d="M208.0 223.0 L884.0 223.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="583.0" cy="223.0" r="6" fill="#55eebc"/>
-<text x="24.0" y="258.0" text-anchor="start" font-size="17" fill="#e1ebef">Glide slope</text>
-<text x="1056.0" y="258.0" text-anchor="end" font-size="17" fill="#57bcff">329.15–335</text>
-<path d="M208.0 252.0 L884.0 252.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="630.9" cy="252.0" r="6" fill="#57bcff"/>
-<text x="24.0" y="287.0" text-anchor="start" font-size="17" fill="#e1ebef">ELT</text>
-<text x="1056.0" y="287.0" text-anchor="end" font-size="17" fill="#f9be5d">406–406.1</text>
-<path d="M208.0 281.0 L884.0 281.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="641.0" cy="281.0" r="6" fill="#f9be5d"/>
-<text x="24.0" y="316.0" text-anchor="start" font-size="17" fill="#e1ebef">FLARM</text>
-<text x="1056.0" y="316.0" text-anchor="end" font-size="17" fill="#55eebc">868</text>
-<path d="M208.0 310.0 L884.0 310.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="678.9" cy="310.0" r="6" fill="#55eebc"/>
-<text x="24.0" y="345.0" text-anchor="start" font-size="17" fill="#e1ebef">DME</text>
-<text x="1056.0" y="345.0" text-anchor="end" font-size="17" fill="#55eebc">960–1215</text>
-<path d="M208.0 339.0 L884.0 339.0" stroke="#2a404e" stroke-width="1"/>
-<path d="M684.0 339.0 L695.7 339.0" stroke="#55eebc" stroke-width="10"/>
-<text x="24.0" y="374.0" text-anchor="start" font-size="17" fill="#e1ebef">UAT</text>
-<text x="1056.0" y="374.0" text-anchor="end" font-size="17" fill="#55eebc">978</text>
-<path d="M208.0 368.0 L884.0 368.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="684.9" cy="368.0" r="6" fill="#55eebc"/>
-<text x="24.0" y="403.0" text-anchor="start" font-size="17" fill="#e1ebef">Interrogations</text>
-<text x="1056.0" y="403.0" text-anchor="end" font-size="17" fill="#55eebc">1030</text>
-<path d="M208.0 397.0 L884.0 397.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="687.5" cy="397.0" r="6" fill="#55eebc"/>
-<text x="24.0" y="432.0" text-anchor="start" font-size="17" fill="#e1ebef">Replies and ES</text>
+<text x="32.0" y="40.0" text-anchor="start" font-size="21" fill="#e1ebef">01  /  CIVIL AIRCRAFT     MHz  ·  LOG SCALE</text>
+<text x="1048.0" y="40.0" text-anchor="end" font-size="17" fill="#a2b7c4">RX receive   /   TX transmit</text>
+<text x="213.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">ROLE</text>
+<text x="284.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">0.1</text>
+<path d="M284.0 90.0 L284.0 741.0" stroke="#2a404e" stroke-width="1"/>
+<text x="382.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">1</text>
+<path d="M382.0 90.0 L382.0 741.0" stroke="#2a404e" stroke-width="1"/>
+<text x="480.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">10</text>
+<path d="M480.0 90.0 L480.0 741.0" stroke="#2a404e" stroke-width="1"/>
+<text x="578.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">100</text>
+<path d="M578.0 90.0 L578.0 741.0" stroke="#2a404e" stroke-width="1"/>
+<text x="676.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">1000</text>
+<path d="M676.0 90.0 L676.0 741.0" stroke="#2a404e" stroke-width="1"/>
+<text x="774.0" y="80.0" text-anchor="middle" font-size="16" fill="#a2b7c4">10000</text>
+<path d="M774.0 90.0 L774.0 741.0" stroke="#2a404e" stroke-width="1"/>
+<text x="24.0" y="113.0" text-anchor="start" font-size="17" fill="#b8c5cf">NDB / ADF</text>
+<text x="213.0" y="113.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX</text>
+<text x="1056.0" y="113.0" text-anchor="end" font-size="17" fill="#b8c5cf">0.190–0.535</text>
+<path d="M265.0 107.0 L875.0 107.0" stroke="#2a404e" stroke-width="1"/>
+<path d="M311.3 107.0 L355.4 107.0" stroke="#b8c5cf" stroke-width="10"/>
+<text x="24.0" y="142.0" text-anchor="start" font-size="17" fill="#b8c5cf">HF</text>
+<text x="213.0" y="142.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
+<text x="1056.0" y="142.0" text-anchor="end" font-size="17" fill="#b8c5cf">2.85–22</text>
+<path d="M265.0 136.0 L875.0 136.0" stroke="#2a404e" stroke-width="1"/>
+<path d="M426.6 136.0 L513.6 136.0" stroke="#b8c5cf" stroke-width="10"/>
+<text x="24.0" y="171.0" text-anchor="start" font-size="17" fill="#b8c5cf">Marker beacon</text>
+<text x="213.0" y="171.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX</text>
+<text x="1056.0" y="171.0" text-anchor="end" font-size="17" fill="#b8c5cf">75</text>
+<path d="M265.0 165.0 L875.0 165.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="565.8" cy="165.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="200.0" text-anchor="start" font-size="17" fill="#b8c5cf">VOR / localizer</text>
+<text x="213.0" y="200.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX</text>
+<text x="1056.0" y="200.0" text-anchor="end" font-size="17" fill="#b8c5cf">108–117.975</text>
+<path d="M265.0 194.0 L875.0 194.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="583.2" cy="194.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="229.0" text-anchor="start" font-size="17" fill="#b8c5cf">VHF COM</text>
+<text x="213.0" y="229.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
+<text x="1056.0" y="229.0" text-anchor="end" font-size="17" fill="#b8c5cf">117.975–137</text>
+<path d="M265.0 223.0 L875.0 223.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="588.2" cy="223.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="258.0" text-anchor="start" font-size="17" fill="#b8c5cf">Glide slope</text>
+<text x="213.0" y="258.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX</text>
+<text x="1056.0" y="258.0" text-anchor="end" font-size="17" fill="#b8c5cf">329.15–335</text>
+<path d="M265.0 252.0 L875.0 252.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="629.1" cy="252.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="287.0" text-anchor="start" font-size="17" fill="#b8c5cf">ELT</text>
+<text x="213.0" y="287.0" text-anchor="middle" font-size="16" fill="#a2b7c4">TX</text>
+<text x="1056.0" y="287.0" text-anchor="end" font-size="17" fill="#b8c5cf">406–406.1</text>
+<path d="M265.0 281.0 L875.0 281.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="637.6" cy="281.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="316.0" text-anchor="start" font-size="17" fill="#b8c5cf">FLARM</text>
+<text x="213.0" y="316.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
+<text x="1056.0" y="316.0" text-anchor="end" font-size="17" fill="#b8c5cf">868</text>
+<path d="M265.0 310.0 L875.0 310.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="670.0" cy="310.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="345.0" text-anchor="start" font-size="17" fill="#b8c5cf">DME</text>
+<text x="213.0" y="345.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
+<text x="1056.0" y="345.0" text-anchor="end" font-size="17" fill="#b8c5cf">960–1215</text>
+<path d="M265.0 339.0 L875.0 339.0" stroke="#2a404e" stroke-width="1"/>
+<path d="M674.3 339.0 L684.3 339.0" stroke="#b8c5cf" stroke-width="10"/>
+<text x="24.0" y="374.0" text-anchor="start" font-size="17" fill="#57bcff">UAT</text>
+<text x="213.0" y="374.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
+<text x="1056.0" y="374.0" text-anchor="end" font-size="17" fill="#57bcff">978</text>
+<path d="M265.0 368.0 L875.0 368.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="675.1" cy="368.0" r="6" fill="#57bcff"/>
+<text x="24.0" y="403.0" text-anchor="start" font-size="17" fill="#b8c5cf">Interrogations</text>
+<text x="213.0" y="403.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
+<text x="1056.0" y="403.0" text-anchor="end" font-size="17" fill="#b8c5cf">1030</text>
+<path d="M265.0 397.0 L875.0 397.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="677.3" cy="397.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="432.0" text-anchor="start" font-size="17" fill="#55eebc">Replies and ES</text>
+<text x="213.0" y="432.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
 <text x="1056.0" y="432.0" text-anchor="end" font-size="17" fill="#55eebc">1090</text>
-<path d="M208.0 426.0 L884.0 426.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="690.3" cy="426.0" r="6" fill="#55eebc"/>
-<text x="24.0" y="461.0" text-anchor="start" font-size="17" fill="#e1ebef">GPS L5</text>
-<text x="1056.0" y="461.0" text-anchor="end" font-size="17" fill="#57bcff">1176.45</text>
-<path d="M208.0 455.0 L884.0 455.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="694.1" cy="455.0" r="6" fill="#57bcff"/>
-<text x="24.0" y="490.0" text-anchor="start" font-size="17" fill="#e1ebef">GPS L2</text>
-<text x="1056.0" y="490.0" text-anchor="end" font-size="17" fill="#57bcff">1227.60</text>
-<path d="M208.0 484.0 L884.0 484.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="696.2" cy="484.0" r="6" fill="#57bcff"/>
-<text x="24.0" y="519.0" text-anchor="start" font-size="17" fill="#e1ebef">GPS L1</text>
-<text x="1056.0" y="519.0" text-anchor="end" font-size="17" fill="#57bcff">1575.42</text>
-<path d="M208.0 513.0 L884.0 513.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="708.7" cy="513.0" r="6" fill="#57bcff"/>
-<text x="24.0" y="548.0" text-anchor="start" font-size="17" fill="#e1ebef">L-band SATCOM</text>
-<text x="1056.0" y="548.0" text-anchor="end" font-size="17" fill="#55eebc">1525–1660.5</text>
-<path d="M208.0 542.0 L884.0 542.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="709.2" cy="542.0" r="6" fill="#55eebc"/>
-<text x="24.0" y="577.0" text-anchor="start" font-size="17" fill="#e1ebef">Radio altimeter</text>
-<text x="1056.0" y="577.0" text-anchor="end" font-size="17" fill="#55eebc">4200–4400</text>
-<path d="M208.0 571.0 L884.0 571.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="758.8" cy="571.0" r="6" fill="#55eebc"/>
-<text x="24.0" y="606.0" text-anchor="start" font-size="17" fill="#e1ebef">MLS</text>
-<text x="1056.0" y="606.0" text-anchor="end" font-size="17" fill="#57bcff">5031–5090.7</text>
-<path d="M208.0 600.0 L884.0 600.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="767.0" cy="600.0" r="6" fill="#57bcff"/>
-<text x="24.0" y="635.0" text-anchor="start" font-size="17" fill="#e1ebef">AeroMACS</text>
-<text x="1056.0" y="635.0" text-anchor="end" font-size="17" fill="#55eebc">5091–5150</text>
-<path d="M208.0 629.0 L884.0 629.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="767.6" cy="629.0" r="6" fill="#55eebc"/>
-<text x="24.0" y="664.0" text-anchor="start" font-size="17" fill="#e1ebef">Weather radar</text>
-<text x="1056.0" y="664.0" text-anchor="end" font-size="17" fill="#55eebc">9300–9500</text>
-<path d="M208.0 658.0 L884.0 658.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="797.9" cy="658.0" r="6" fill="#55eebc"/>
-<text x="24.0" y="693.0" text-anchor="start" font-size="17" fill="#e1ebef">Ku SATCOM</text>
-<text x="1056.0" y="693.0" text-anchor="end" font-size="17" fill="#f9be5d">14000–14500</text>
-<path d="M208.0 687.0 L884.0 687.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="818.7" cy="687.0" r="6" fill="#f9be5d"/>
-<text x="24.0" y="722.0" text-anchor="start" font-size="17" fill="#e1ebef">Ka SATCOM</text>
-<text x="1056.0" y="722.0" text-anchor="end" font-size="17" fill="#f9be5d">29500–30000</text>
-<path d="M208.0 716.0 L884.0 716.0" stroke="#2a404e" stroke-width="1"/>
-<circle cx="855.4" cy="716.0" r="6" fill="#f9be5d"/>
+<path d="M265.0 426.0 L875.0 426.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="679.7" cy="426.0" r="6" fill="#55eebc"/>
+<text x="24.0" y="461.0" text-anchor="start" font-size="17" fill="#b8c5cf">GPS L5</text>
+<text x="213.0" y="461.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX</text>
+<text x="1056.0" y="461.0" text-anchor="end" font-size="17" fill="#b8c5cf">1176.45</text>
+<path d="M265.0 455.0 L875.0 455.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="682.9" cy="455.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="490.0" text-anchor="start" font-size="17" fill="#b8c5cf">GPS L2</text>
+<text x="213.0" y="490.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX</text>
+<text x="1056.0" y="490.0" text-anchor="end" font-size="17" fill="#b8c5cf">1227.60</text>
+<path d="M265.0 484.0 L875.0 484.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="684.7" cy="484.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="519.0" text-anchor="start" font-size="17" fill="#b8c5cf">GPS L1</text>
+<text x="213.0" y="519.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX</text>
+<text x="1056.0" y="519.0" text-anchor="end" font-size="17" fill="#b8c5cf">1575.42</text>
+<path d="M265.0 513.0 L875.0 513.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="695.3" cy="513.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="548.0" text-anchor="start" font-size="17" fill="#b8c5cf">L-band SATCOM</text>
+<text x="213.0" y="548.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
+<text x="1056.0" y="548.0" text-anchor="end" font-size="17" fill="#b8c5cf">1525–1660.5</text>
+<path d="M265.0 542.0 L875.0 542.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="695.8" cy="542.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="577.0" text-anchor="start" font-size="17" fill="#b8c5cf">Radio altimeter</text>
+<text x="213.0" y="577.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
+<text x="1056.0" y="577.0" text-anchor="end" font-size="17" fill="#b8c5cf">4200–4400</text>
+<path d="M265.0 571.0 L875.0 571.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="738.1" cy="571.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="606.0" text-anchor="start" font-size="17" fill="#b8c5cf">MLS</text>
+<text x="213.0" y="606.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX</text>
+<text x="1056.0" y="606.0" text-anchor="end" font-size="17" fill="#b8c5cf">5031–5090.7</text>
+<path d="M265.0 600.0 L875.0 600.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="745.0" cy="600.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="635.0" text-anchor="start" font-size="17" fill="#b8c5cf">AeroMACS</text>
+<text x="213.0" y="635.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
+<text x="1056.0" y="635.0" text-anchor="end" font-size="17" fill="#b8c5cf">5091–5150</text>
+<path d="M265.0 629.0 L875.0 629.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="745.5" cy="629.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="664.0" text-anchor="start" font-size="17" fill="#b8c5cf">Weather radar</text>
+<text x="213.0" y="664.0" text-anchor="middle" font-size="16" fill="#a2b7c4">RX/TX</text>
+<text x="1056.0" y="664.0" text-anchor="end" font-size="17" fill="#b8c5cf">9300–9500</text>
+<path d="M265.0 658.0 L875.0 658.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="771.4" cy="658.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="693.0" text-anchor="start" font-size="17" fill="#b8c5cf">Ku SATCOM</text>
+<text x="213.0" y="693.0" text-anchor="middle" font-size="16" fill="#a2b7c4">TX</text>
+<text x="1056.0" y="693.0" text-anchor="end" font-size="17" fill="#b8c5cf">14000–14500</text>
+<path d="M265.0 687.0 L875.0 687.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="789.1" cy="687.0" r="6" fill="#b8c5cf"/>
+<text x="24.0" y="722.0" text-anchor="start" font-size="17" fill="#b8c5cf">Ka SATCOM</text>
+<text x="213.0" y="722.0" text-anchor="middle" font-size="16" fill="#a2b7c4">TX</text>
+<text x="1056.0" y="722.0" text-anchor="end" font-size="17" fill="#b8c5cf">29500–30000</text>
+<path d="M265.0 716.0 L875.0 716.0" stroke="#2a404e" stroke-width="1"/>
+<circle cx="820.4" cy="716.0" r="6" fill="#b8c5cf"/>
 </svg>

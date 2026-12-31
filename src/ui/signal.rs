@@ -62,8 +62,8 @@ fn palette(v: f32, i: usize) -> Color32 {
         } else {
             rgb(27, 124, 200)
         },
-        COLORS[i],
-        rgb(255, 234, 139),
+        LINKS[i],
+        LINKS[i].lerp_to_gamma(Color32::WHITE, 0.6),
         Color32::WHITE,
     ];
     let s = v.clamp(0., 0.999) * 6.;
@@ -100,7 +100,7 @@ impl Scope {
                 pixels: self
                     .density
                     .iter()
-                    .map(|v| COLORS[i].gamma_multiply((0.15 * v.sqrt()).min(0.52)))
+                    .map(|v| LINKS[i].gamma_multiply((0.15 * v.sqrt()).min(0.52)))
                     .collect(),
             };
             if let Some(tex) = &mut self.glow {
@@ -124,7 +124,7 @@ impl Scope {
 
     fn draw(&self, ui: &Ui, r: Rect, i: usize, d: &Display, large: bool) {
         let p = ui.painter_at(r);
-        let c = COLORS[i];
+        let c = LINKS[i];
         let h = (r.height() - 20.) * if large { 0.46 } else { 0.55 };
         let graph = rect(r.left() + 37., r.top(), r.width() - 47., h);
         let fall = rect(
@@ -278,7 +278,7 @@ impl App {
     pub fn channel(&mut self, ui: &mut Ui, r: Rect, i: usize, large: bool) {
         let p = panel(ui, r);
         let s = &mut self.signals[i];
-        let c = COLORS[i];
+        let c = LINKS[i];
         let x = r.left();
         let y = r.top();
         let f = self.engine.feeds[i].lock().unwrap();
@@ -302,7 +302,7 @@ impl App {
             &p,
             pos2(x + 18., y + 21.),
             if error.is_some() {
-                AMBER
+                FAULT
             } else if s.texture.is_some() {
                 c
             } else {
@@ -372,7 +372,7 @@ impl App {
                 Align2::CENTER_CENTER,
                 msg,
                 FontId::monospace(14.),
-                AMBER,
+                if error.is_some() { FAULT } else { SOFT },
             );
         }
         if large {
@@ -392,7 +392,7 @@ impl App {
                 y + 17.,
                 format!("{clip:.3}% clip"),
                 12.,
-                if clip > 0.05 { AMBER } else { SOFT },
+                if clip >= 0.05 { CAUTION } else { SOFT },
             );
             ui.scope_builder(
                 UiBuilder::new().max_rect(rect(x + 16., y + 33., r.width() - 32., 65.)),

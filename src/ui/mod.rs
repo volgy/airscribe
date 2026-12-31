@@ -4,6 +4,9 @@ mod map;
 mod packets;
 mod receiver;
 mod signal;
+mod theme;
+
+use theme::*;
 
 use crate::{
     decode::*,
@@ -14,20 +17,6 @@ use crate::{
 };
 use eframe::egui::{self, *};
 use std::time::{Duration, Instant};
-
-const BG: Color32 = rgb(9, 14, 19);
-const PANEL: Color32 = rgb(16, 24, 31);
-const EDGE: Color32 = rgb(42, 58, 68);
-const INK: Color32 = rgb(225, 235, 239);
-const SOFT: Color32 = rgb(144, 165, 177);
-const DIM: Color32 = rgb(105, 130, 145);
-const GREEN: Color32 = rgb(85, 238, 188);
-const BLUE: Color32 = rgb(87, 188, 255);
-const AMBER: Color32 = rgb(249, 190, 93);
-const COLORS: [Color32; 2] = [GREEN, BLUE];
-const fn rgb(r: u8, g: u8, b: u8) -> Color32 {
-    Color32::from_rgb(r, g, b)
-}
 
 fn rect(x: f32, y: f32, w: f32, h: f32) -> Rect {
     Rect::from_min_size(pos2(x, y), vec2(w, h))
@@ -79,29 +68,25 @@ fn hit(ui: &Ui, r: Rect, name: impl std::hash::Hash) -> Response {
 fn button(ui: &Ui, r: Rect, s: &str, active: bool) -> bool {
     let res = hit(ui, r, (s, r.left() as i32, r.top() as i32));
     let p = ui.painter();
-    p.rect_filled(
-        r,
-        4.,
-        if active {
-            rgb(21, 57, 53)
-        } else if res.hovered() {
-            rgb(39, 57, 69)
-        } else {
-            rgb(24, 36, 46)
-        },
-    );
-    p.rect_stroke(
-        r,
-        4.,
-        (1., if active { rgb(45, 115, 96) } else { EDGE }),
-        StrokeKind::Inside,
-    );
+    let hot = res.hovered() || res.has_focus();
+    let radius = BUTTON_RADIUS.min((r.height() / 2.) as u8);
+    let fill = if active || res.is_pointer_button_down_on() {
+        SELECTED
+    } else if hot {
+        HOVER
+    } else {
+        CONTROL
+    };
+    p.rect_filled(r, radius, fill);
+    if res.has_focus() || (active && hot) {
+        p.rect_stroke(r, radius, (1., REFERENCE), StrokeKind::Inside);
+    }
     p.text(
         r.center(),
         Align2::CENTER_CENTER,
         s,
         FontId::proportional(14.),
-        if active { GREEN } else { INK },
+        if active || hot { FOCUS } else { INK },
     );
     res.clicked()
 }
@@ -182,14 +167,7 @@ pub fn run(mode: Mode, config: Settings, duration: Option<f32>) -> eframe::Resul
                     .insert(0, name.into());
             }
             cc.egui_ctx.set_fonts(fonts);
-            let mut v = Visuals::dark();
-            v.window_fill = PANEL;
-            v.panel_fill = BG;
-            v.override_text_color = Some(INK);
-            v.selection.bg_fill = rgb(27, 92, 79);
-            v.widgets.active.bg_fill = GREEN;
-            cc.egui_ctx.set_theme(Theme::Dark);
-            cc.egui_ctx.set_visuals(v);
+            theme::apply(&cc.egui_ctx);
             Ok(Box::new(App::new(mode, config, duration)))
         }),
     )
@@ -260,7 +238,7 @@ impl App {
             let t = center + vec2(0., i as f32 * 7. - 11.);
             let w = 16. - i as f32 * 3.;
             for sign in [-1., 1.] {
-                p.line_segment([t, t + vec2(w * sign, 7.)], Stroke::new(3.5_f32, GREEN));
+                p.line_segment([t, t + vec2(w * sign, 7.)], Stroke::new(3.5_f32, FOCUS));
             }
         }
         label(p, 63., y - 1., "AIRSCRIBE", 25., INK);
@@ -287,7 +265,7 @@ impl App {
                 name,
                 FontId::proportional(17.),
                 if active {
-                    GREEN
+                    FOCUS
                 } else if res.hovered() {
                     INK
                 } else {
@@ -295,15 +273,16 @@ impl App {
                 },
             );
             if active {
-                p.rect_filled(rect(x + 8., r.bottom() - 2., 87., 2.), 0., GREEN);
+                p.rect_filled(rect(x + 8., r.bottom() - 2., 87., 2.), 0., FOCUS);
             }
         }
         let x = r.right();
         right(p, x - 277., y, format!("{} UTC", clock(utc())), 13., SOFT);
-        let (name, c) = match self.engine.mode {
-            Mode::Demo => ("SIMULATION", AMBER),
-            Mode::Live => ("LIVE SDR", GREEN),
-            Mode::Off => ("STOPPED", SOFT),
+        let c = source_color(self.engine.mode);
+        let name = match self.engine.mode {
+            Mode::Demo => "SIMULATION",
+            Mode::Live => "LIVE SDR",
+            Mode::Off => "STOPPED",
         };
         dot(p, pos2(x - 249., y), c);
         mono(p, x - 237., y, name, 12., c);
@@ -357,27 +336,19 @@ impl App {
                 (Mode::Demo, _) => "SIM".to_owned(),
                 _ => "OFF".to_owned(),
             };
-            let state = if s.error.is_some() {
-                "ERROR"
+            let (state, status_color) = if s.error.is_some() {
+                ("ERROR", FAULT)
             } else if s.actual.is_some_and(|a| a.bias) {
-                "BIAS ON"
-            } else if self.engine.mode == Mode::Live {
-                "BIAS OFF"
+                ("BIAS ON", CAUTION)
+            } else if s.actual.is_some() {
+                ("BIAS OFF", SOFT)
             } else {
-                ""
+                ("", SOFT)
             };
-            mono(
-                p,
-                x,
-                y,
-                format!(
-                    "{} MHz  {source}  {:.3} MS/s  {state}",
-                    BANDS[i].mhz(),
-                    s.rate
-                ),
-                11.,
-                if s.error.is_some() { AMBER } else { COLORS[i] },
-            );
+            mono(p, x, y, format!("{} MHz", BANDS[i].mhz()), 11., LINKS[i]);
+            mono(p, x + 65., y, source, 11., source_color(self.engine.mode));
+            mono(p, x + 119., y, format!("{:.3} MS/s", s.rate), 11., SOFT);
+            mono(p, x + 200., y, state, 11., status_color);
             x += 263.;
         }
         right(
@@ -468,6 +439,7 @@ mod tests {
     #[test]
     fn lab_traces_a_field_and_tests_an_error_without_mutating_the_capture() {
         let ctx = Context::default();
+        theme::apply(&ctx);
         let mut app = App::new(Mode::Off, Settings::default(), None);
         let mut samples = vec![rustfft::num_complex::Complex32::default(); 16384];
         Sim::new().fill(Band::Es, 0., &mut samples);

@@ -4,7 +4,7 @@
     <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M0 36V0H36" stroke="#243843" stroke-width="1" fill="none"/></pattern>
     <pattern id="windows" width="13" height="18" patternUnits="userSpaceOnUse"><rect x="2" y="4" width="6" height="9" rx="2.5" fill="#0e212c"/></pattern>
     <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#c3d7de"/><stop offset=".45" stop-color="#89a7b6"/><stop offset="1" stop-color="#3a576a"/></linearGradient>
-    <linearGradient id="beam"><stop stop-color="#5ebfff" stop-opacity="0"/><stop offset="1" stop-color="#5ebfff" stop-opacity=".35"/></linearGradient>
+    <linearGradient id="beam"><stop stop-color="#b8c5cf" stop-opacity="0"/><stop offset="1" stop-color="#b8c5cf" stop-opacity=".35"/></linearGradient>
     <g id="door"><rect x="-8" y="162" width="16" height="37" rx="4" stroke="#324f62" fill="none"/><circle r="2.5" cy="174" fill="#1e3849"/></g>
   </defs>
   <rect width="1080" height="390" rx="12" fill="#0c171f"/>
@@ -27,13 +27,13 @@
     <path d="M434 213Q439 206 493 211L539 221V251L494 259Q445 263 434 255Z" fill="url(#skin)"/>
     <ellipse cx="435" cy="234" rx="8" ry="22" fill="#112732"/>
     <path d="M539 226L560 231V245L539 248Z" fill="#355064"/>
-    <path d="M250 147Q253 141 266 147M321 148L332 130H337L335 148M577 147Q586 125 650 147M277 221L285 241L290 221M682 148L690 136H694L694 148M682 221L690 235H694L694 221M370 222V227H383V222M394 222V227H407V222" stroke="#55eebc" stroke-width="3" fill="#2d7168"/>
-    <path d="M369 232L351 280M405 232L424 280" stroke-dasharray="5 4" stroke="#57bcff"/>
+    <path d="M250 147Q253 141 266 147M321 148L332 130H337L335 148M577 147Q586 125 650 147M277 221L285 241L290 221M682 148L690 136H694L694 148M682 221L690 235H694L694 221M370 222V227H383V222M394 222V227H407V222" stroke="#d9e5ec" stroke-width="3" fill="#516572"/>
+    <path d="M369 232L351 280M405 232L424 280" stroke-dasharray="5 4" stroke="#aabcca"/>
   </g>
-  <g stroke="#55eebc" fill="none" stroke-width="1.7">
+  <g stroke="#d9e5ec" fill="none" stroke-width="1.7">
     <path d="M110 193V104M258 145V62M333 130L365 91M603 138L574 58M914 65L851 54M690 139L733 93M690 231L733 260M387 226L460 321M283 230L232 307"/>
   </g>
-  <g fill="#55eebc">
+  <g fill="#d9e5ec">
     <circle cx="110" cy="104" r="17"/><circle cx="258" cy="62" r="17"/><circle cx="365" cy="91" r="17"/><circle cx="574" cy="58" r="17"/>
     <circle cx="851" cy="54" r="17"/><circle cx="733" cy="93" r="17"/><circle cx="460" cy="321" r="17"/><circle cx="232" cy="307" r="17"/>
     <circle cx="733" cy="260" r="5"/>

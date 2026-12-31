@@ -118,7 +118,7 @@ impl Guide {
                 let active = self.index == i;
                 let top = page.first || !query.is_empty();
                 let color = if active {
-                    GREEN
+                    FOCUS
                 } else if top {
                     INK
                 } else {
@@ -129,9 +129,9 @@ impl Guide {
                 }
                 Frame::NONE
                     .inner_margin(7)
-                    .corner_radius(4.)
+                    .corner_radius(7.)
                     .fill(if active {
-                        rgb(21, 57, 53)
+                        ROW_SELECTED
                     } else {
                         Color32::TRANSPARENT
                     })
@@ -143,7 +143,7 @@ impl Guide {
                             text.append(
                                 &format!("{:02}  ", page.chapter + 1),
                                 0.,
-                                TextFormat::simple(FontId::monospace(13.), GREEN),
+                                TextFormat::simple(FontId::monospace(13.), SOFT),
                             );
                         }
                         text.append(
@@ -165,9 +165,15 @@ impl Guide {
                         )
                         .expand(5.);
                         let link = hit(ui, area, ("section", i));
-                        if link.hovered() {
+                        if active {
+                            ui.painter().rect_filled(
+                                rect(area.left() - 2., area.top() + 1., 3., area.height() - 2.),
+                                2.,
+                                FOCUS,
+                            );
+                        } else if link.hovered() {
                             ui.painter()
-                                .rect_stroke(area, 3., (1., EDGE), StrokeKind::Inside);
+                                .rect_stroke(area, 6., (1., EDGE), StrokeKind::Inside);
                         }
                         if link.clicked() {
                             self.index = i;
@@ -249,6 +255,13 @@ impl Guide {
             if button(ui, area, &caption, false) {
                 inspect = Some(band);
             }
+            if mode != Mode::Off {
+                dot(
+                    &p,
+                    pos2(area.left() + 12., area.center().y),
+                    source_color(mode),
+                );
+            }
         }
         let top = y + 40.;
         line(&p, pos2(main.left(), top), pos2(main.right(), top), EDGE);
@@ -273,7 +286,7 @@ impl Guide {
                                     .link(
                                         RichText::new(format!("Next   /   {}", next.title))
                                             .size(18.)
-                                            .color(GREEN),
+                                            .color(FOCUS),
                                     )
                                     .clicked()
                                 {
@@ -350,6 +363,7 @@ mod tests {
 
     fn reader_context() -> Context {
         let ctx = Context::default();
+        theme::apply(&ctx);
         let mut fonts = FontDefinitions::default();
         fonts.families.insert(
             reading_family(),

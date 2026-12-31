@@ -37,20 +37,9 @@ fn filters(ui: &Ui, r: Rect, filter: &mut usize) {
         }
     }
 }
-fn row(ui: &Ui, p: &Painter, r: Rect, selected: bool, i: usize, n: usize) -> bool {
+fn row(ui: &Ui, p: &Painter, r: Rect, selected: bool, n: usize) -> bool {
     let res = hit(ui, r, ("row", n));
-    if selected || res.hovered() {
-        p.rect_filled(
-            r,
-            2.,
-            if selected {
-                COLORS[i].gamma_multiply(0.105)
-            } else {
-                rgb(26, 38, 47)
-            },
-        );
-        p.rect_filled(rect(r.left(), r.top(), 2., r.height()), 1., COLORS[i]);
-    }
+    highlight(p, r, selected, res.hovered());
     line(p, r.left_bottom(), r.right_bottom(), rgb(30, 43, 53));
     res.clicked()
 }
@@ -66,7 +55,7 @@ impl App {
             y + 21.,
             format!("{:02}", self.traffic.tracks.len()),
             13.,
-            GREEN,
+            INK,
         );
         filters(ui, r, &mut self.filter);
         let labels = ["FLIGHT", "ADDRESS", "LINK", "ALT FT", "KT", "TRK", "SEEN"];
@@ -98,7 +87,7 @@ impl App {
             .enumerate()
         {
             let area = rect(body.left(), body.top() + j as f32 * 26., body.width(), 26.);
-            if row(ui, &p, area, self.traffic.selected == Some(k), k.0, j) {
+            if row(ui, &p, area, self.traffic.selected == Some(k), j) {
                 select = Some(k)
             }
             let d = &t.data;
@@ -126,7 +115,7 @@ impl App {
                     value,
                     12.5,
                     match col {
-                        0 | 2 => COLORS[k.0],
+                        0 | 2 => LINKS[k.0],
                         1 | 6 => SOFT,
                         _ => INK,
                     },
@@ -201,7 +190,7 @@ impl App {
             return;
         };
         let i = usize::from(a.band == Band::Uat);
-        let c = COLORS[i];
+        let c = LINKS[i];
         mono(&p, x + 141., y + 21., a.band.link(), 12., c);
         let id = a
             .report
@@ -214,7 +203,7 @@ impl App {
             format!("RS +{}", a.fixes)
         };
         mono(&p, x, y + 51., format!("{id}   {}", a.report.label), 12., c);
-        right(&p, r.right() - 14., y + 51., status, 11., GREEN);
+        right(&p, r.right() - 14., y + 51., status, 11., INK);
         let bytes = &a.raw;
         self.byte = self.byte.min(13);
         let scope_h = (r.height() - 137.).clamp(54., 125.);
@@ -251,14 +240,14 @@ impl App {
                     scope.height(),
                 ),
                 1.,
-                AMBER.gamma_multiply(0.12),
+                CONTROL,
             );
         }
         for j in start..start + available {
             let k = offset + mult * j - a0;
             let cell = rect(xx(k), scope.top(), xx(k + mult) - xx(k), scope.height());
             if j == self.byte {
-                p.rect_filled(cell, 1., c.gamma_multiply(0.14));
+                p.rect_filled(cell, 1., SELECTED);
             }
             line(&p, cell.left_top(), cell.left_bottom(), EDGE);
         }
@@ -286,14 +275,22 @@ impl App {
                 select = Some(j + start)
             }
             if j + start == self.byte || res.hovered() {
-                p.rect_filled(cell, 2., c.gamma_multiply(0.17));
+                p.rect_filled(
+                    cell,
+                    5.,
+                    if res.hovered() && j + start != self.byte {
+                        HOVER
+                    } else {
+                        SELECTED
+                    },
+                );
             }
             p.text(
                 cell.center(),
                 Align2::CENTER_CENTER,
                 format!("{b:02X}"),
                 FontId::monospace(13.),
-                if j + start == self.byte { c } else { INK },
+                if j + start == self.byte { FOCUS } else { INK },
             );
         }
         let row_y = yy + 28.;
@@ -366,7 +363,6 @@ impl App {
                 &p,
                 area,
                 self.traffic.held.as_ref().is_some_and(|v| v.at == a.at),
-                i,
                 j,
             ) {
                 self.traffic.held = Some(a.clone());
@@ -382,7 +378,7 @@ impl App {
                 12.,
                 SOFT,
             );
-            mono(&p, x + 109., y, a.band.link(), 12., COLORS[i]);
+            mono(&p, x + 109., y, a.band.link(), 12., LINKS[i]);
             mono(
                 &p,
                 x + 198.,

@@ -103,6 +103,16 @@ impl Map {
             .filter(|(k, t)| t.data.pos.is_some() && (filter == 0 || filter == k.0 + 1))
             .count();
         mono(&p, x + 104., y + 21., format!("{count} MAPPED"), 11., SOFT);
+        for (i, band) in BANDS.iter().enumerate() {
+            let at = pos2(x + 210. + 82. * i as f32, y + 21.);
+            let color = if filter == 0 || filter == i + 1 {
+                LINKS[i]
+            } else {
+                DIM
+            };
+            dot(&p, at, color);
+            mono(&p, at.x + 11., at.y, band.link(), 12., color);
+        }
         let last = r.right() - 12.;
         if button(ui, rect(last - 131., y + 7., 55., 26.), "Fit all", false) {
             self.fit(t)
@@ -251,7 +261,7 @@ impl Map {
         let pointer = response.hover_pos();
         for &(k, tr, a) in &positions {
             let selected = Some(k) == t.selected;
-            let c = COLORS[k.0].gamma_multiply(if tr.latest.at.elapsed().as_secs() > 15 {
+            let c = LINKS[k.0].gamma_multiply(if tr.latest.at.elapsed().as_secs() > 15 {
                 0.5
             } else {
                 1.
@@ -313,7 +323,14 @@ impl Map {
             }
             p.circle_filled(a, 11., rgb(12, 23, 30));
             if selected || hovered {
-                p.circle_stroke(a, 14., (1.5, c));
+                p.circle_stroke(
+                    a,
+                    14.,
+                    (
+                        if selected { 2. } else { 1. },
+                        if selected { FOCUS } else { SOFT },
+                    ),
+                );
             }
             if tr.data.course.is_some() {
                 let side = vec2(-dir.y, dir.x);

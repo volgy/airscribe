@@ -4,6 +4,7 @@ Keep this file concise and current. Update it alongside changes to lasting proje
 
 - Airscribe is a native Rust/egui receiver and teaching tool. Keep the path from I/Q samples to decoded aircraft data easy to explore.
 - ADS-B is the surveillance application. Use **1090ES** (1090 MHz) and **UAT** (978 MHz) for the data links in code, UI and documentation.
+- Use [the shared theme](src/ui/theme.rs). Reserve mint and blue for 1090ES and UAT, lime and lavender for Live and Simulation. Keep selections neutral.
 - Keep both receivers independent and concurrent. Keep USB reads and DSP off the UI thread and bound the queues so the display stays responsive.
 - Preserve offline simulation through the same DSP and decoders as live reception. Clearly distinguish simulated data from live traffic.
 - Start with the source chooser and no USB access. Keep CLI and dialog defaults shared. Live defaults to bias on for both SAWbird paths and per-channel Airscribe AGC. Preserve `--no-bias` and per-channel controls. See [hardware setup](README.md#run).

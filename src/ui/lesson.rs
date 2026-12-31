@@ -243,7 +243,7 @@ impl App {
         };
         let es = a.band == Band::Es;
         let up = a.bytes.len() == 432;
-        let c = if es { GREEN } else { BLUE };
+        let c = if es { ES } else { UAT };
         let mut hold = false;
         self.byte = self.byte.min(a.raw.len() - 1);
         let l = &mut self.lesson;
@@ -277,8 +277,8 @@ impl App {
         );
         line(&p, pos2(x, y + 66.), pos2(x + w, y + 66.), EDGE);
         label(&p, x, y + 88., "01    Complex samples", 17., INK);
-        mono(&p, x + 177., y + 89., "I", 13., GREEN);
-        mono(&p, x + 199., y + 89., "Q", 13., AMBER);
+        mono(&p, x + 177., y + 89., "I", 13., TRACE_I);
+        mono(&p, x + 199., y + 89., "Q", 13., TRACE_Q);
         if button(
             ui,
             rect(x + w - 264., y + 76., 96., 25.),
@@ -311,7 +311,7 @@ impl App {
             y + 89.,
             format!("Byte {:03}", self.byte),
             13.,
-            c,
+            FOCUS,
         );
         let sync = if es { 16 } else { 72 };
         let start = if l.sync { 0 } else { sync + 16 * self.byte };
@@ -335,21 +335,25 @@ impl App {
                         self.byte
                     };
                     if (first..first + n).contains(&(source * 8 + j)) {
-                        p.rect_filled(rect(sx, area.top(), w / 8., h), 0., c.gamma_multiply(0.1));
+                        p.rect_filled(rect(sx, area.top(), w / 8., h), 0., ROW_SELECTED);
                     }
                 }
             }
             area
         };
         let iq = chart(108., 74.);
-        for (color, imag) in [(GREEN, false), (AMBER, true)] {
+        for (color, imag) in [(TRACE_I, false), (TRACE_Q, true)] {
             let path = samples
                 .iter()
                 .enumerate()
                 .map(|(j, v)| {
                     let h = if imag { v.im } else { v.re };
                     let point = pos2(xj(j), iq.center().y - 31. * h / max);
-                    p.circle_filled(point, 2.5, color);
+                    if imag {
+                        p.rect_filled(Rect::from_center_size(point, Vec2::splat(5.)), 1., color);
+                    } else {
+                        p.circle_filled(point, 2.5, color);
+                    }
                     point
                 })
                 .collect();
@@ -392,7 +396,7 @@ impl App {
                 &p,
                 pos2(x, sy(a.threshold)),
                 pos2(x + w, sy(a.threshold)),
-                AMBER,
+                REFERENCE,
             );
             for j in 0..count / 2 {
                 let at = pos2((xj(j * 2) + xj(j * 2 + 1)) / 2., sy(a.scope[start / 2 + j]));
@@ -421,20 +425,21 @@ impl App {
                 let n = self.byte * 8 + j;
                 let area = rect(x + j as f32 * w / 8. + 2., y + 295., w / 8. - 4., 28.);
                 let flipped = l.flip == Some(n);
-                if hit(ui, area, ("flip", j))
-                    .on_hover_text("Flip this bit in a copy and test the decoder")
-                    .clicked()
-                {
+                let res = hit(ui, area, ("flip", j))
+                    .on_hover_text("Flip this bit in a copy and test the decoder");
+                if res.clicked() {
                     l.flip = if flipped { None } else { Some(n) };
                     hold = true;
                 }
                 p.rect_filled(
                     area,
-                    3.,
+                    8.,
                     if flipped {
-                        rgb(89, 60, 33)
+                        CAUTION.gamma_multiply(0.22)
+                    } else if res.hovered() {
+                        HOVER
                     } else {
-                        rgb(27, 42, 52)
+                        CONTROL
                     },
                 );
                 p.text(
@@ -442,7 +447,7 @@ impl App {
                     Align2::CENTER_CENTER,
                     bits(&a.raw, n, 1) ^ u32::from(flipped),
                     FontId::monospace(16.),
-                    if flipped { AMBER } else { c },
+                    if flipped { CAUTION } else { c },
                 );
             }
             label(
@@ -471,11 +476,14 @@ impl App {
         {
             trial[n / 8] ^= 1 << (7 - n % 8);
         }
-        let status = if es {
+        let (status, rejected) = if es {
             let rem = crc(&trial);
-            format!(
-                "CRC-24   /   remainder {rem:06X}   /   {}",
-                if rem == 0 { "ACCEPT" } else { "REJECT" }
+            (
+                format!(
+                    "CRC-24   /   remainder {rem:06X}   /   {}",
+                    if rem == 0 { "ACCEPT" } else { "REJECT" }
+                ),
+                rem != 0,
             )
         } else {
             let repaired = if l.flip.is_some() {
@@ -483,13 +491,16 @@ impl App {
             } else {
                 Some(a.fixes)
             };
-            format!(
-                "Reed–Solomon   /   {} payload + {} parity bytes   /   {}",
-                a.bytes.len(),
-                a.raw.len() - a.bytes.len(),
-                repaired
-                    .map(|n| format!("{n} corrected"))
-                    .unwrap_or_else(|| "REJECT".into())
+            (
+                format!(
+                    "Reed–Solomon   /   {} payload + {} parity bytes   /   {}",
+                    a.bytes.len(),
+                    a.raw.len() - a.bytes.len(),
+                    repaired
+                        .map(|n| format!("{n} corrected"))
+                        .unwrap_or_else(|| "REJECT".into())
+                ),
+                repaired.is_none(),
             )
         };
         line(&p, pos2(x, y + 360.), pos2(x + w, y + 360.), EDGE);
@@ -500,7 +511,13 @@ impl App {
             y + 381.,
             status,
             12.,
-            if l.flip.is_some() { AMBER } else { c },
+            if rejected {
+                FAULT
+            } else if l.flip.is_some() {
+                CAUTION
+            } else {
+                INK
+            },
         );
         if let Some(n) = l.flip {
             label(
@@ -512,7 +529,7 @@ impl App {
                     n + 1
                 ),
                 15.,
-                AMBER,
+                CAUTION,
             );
             if button(ui, rect(x + w - 78., y + 393., 78., 24.), "Restore", false) {
                 l.flip = None
@@ -542,10 +559,9 @@ impl App {
                             31.,
                             23.,
                         );
-                        if hit(ui, cell, ("wire", j))
-                            .on_hover_text(format!("On-air byte {j}   {b:08b}"))
-                            .clicked()
-                        {
+                        let res = hit(ui, cell, ("wire", j))
+                            .on_hover_text(format!("On-air byte {j}   {b:08b}"));
+                        if res.clicked() {
                             self.byte = j;
                             l.sync = false;
                             l.field = None;
@@ -553,13 +569,23 @@ impl App {
                         }
                         let active = j == self.byte && !l.sync;
                         let p = ui.painter();
-                        p.rect_filled(cell, 3., if active { c.gamma_multiply(0.18) } else { BG });
+                        p.rect_filled(
+                            cell,
+                            6.,
+                            if active {
+                                SELECTED
+                            } else if res.hovered() {
+                                HOVER
+                            } else {
+                                BG
+                            },
+                        );
                         p.text(
                             cell.center(),
                             Align2::CENTER_CENTER,
                             format!("{b:02X}"),
                             FontId::monospace(13.),
-                            if active { c } else { INK },
+                            if active { FOCUS } else { INK },
                         );
                     }
                     at.y += a.raw.len().div_ceil(columns) as f32 * 25. + 20.;
@@ -583,9 +609,7 @@ impl App {
                             hold = true;
                         }
                         let p = ui.painter();
-                        if l.field == Some((first, n)) || response.hovered() {
-                            p.rect_filled(area, 3., c.gamma_multiply(0.1));
-                        }
+                        highlight(p, area, l.field == Some((first, n)), response.hovered());
                         let yy = area.center().y;
                         mono(
                             p,

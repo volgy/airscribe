@@ -1,49 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="420" viewBox="0 0 1080 420" font-family="monospace">
 <title>04  /  ALIASING     Fs = 2 MS/s</title>
 <rect width="100%" height="100%" rx="10" fill="#0c171f"/>
-<text x="32.0" y="40.0" text-anchor="start" font-size="21" fill="#55eebc">04  /  ALIASING     Fs = 2 MS/s</text>
+<text x="32.0" y="40.0" text-anchor="start" font-size="21" fill="#e1ebef">04  /  ALIASING     Fs = 2 MS/s</text>
 <path d="M150.0 202.0 L410.0 202.0" stroke="#2a404e" stroke-width="1"/>
 <path d="M280.0 72.0 L280.0 332.0" stroke="#2a404e" stroke-width="1"/>
 <text x="419.0" y="207.0" text-anchor="start" font-size="18" fill="#a2b7c4">I</text>
 <text x="289.0" y="81.0" text-anchor="start" font-size="18" fill="#a2b7c4">Q</text>
 <circle cx="280" cy="202" r="108" fill="none" stroke="#2a404e" stroke-width="2"/>
-<path d="M280.0 202.0 L388.0 202.0" stroke="#55eebc" stroke-width="2"/>
-<circle cx="388.0" cy="202.0" r="6" fill="#55eebc"/>
+<path d="M280.0 202.0 L388.0 202.0" stroke="#e1ebef" stroke-width="2"/>
+<circle cx="388.0" cy="202.0" r="6" fill="#e1ebef"/>
 <text x="407.0" y="208.0" text-anchor="middle" font-size="17" fill="#e1ebef">0</text>
-<path d="M388.0 202.0 L192.6 265.5" stroke="#55eebc" stroke-width="2"/>
-<circle cx="192.6" cy="265.5" r="6" fill="#55eebc"/>
+<path d="M388.0 202.0 L192.6 265.5" stroke="#e1ebef" stroke-width="2"/>
+<circle cx="192.6" cy="265.5" r="6" fill="#e1ebef"/>
 <text x="177.3" y="282.6" text-anchor="middle" font-size="17" fill="#e1ebef">1</text>
-<path d="M192.6 265.5 L313.4 99.3" stroke="#55eebc" stroke-width="2"/>
-<circle cx="313.4" cy="99.3" r="6" fill="#55eebc"/>
+<path d="M192.6 265.5 L313.4 99.3" stroke="#e1ebef" stroke-width="2"/>
+<circle cx="313.4" cy="99.3" r="6" fill="#e1ebef"/>
 <text x="319.2" y="87.2" text-anchor="middle" font-size="17" fill="#e1ebef">2</text>
-<path d="M313.4 99.3 L313.4 304.7" stroke="#55eebc" stroke-width="2"/>
-<circle cx="313.4" cy="304.7" r="6" fill="#55eebc"/>
+<path d="M313.4 99.3 L313.4 304.7" stroke="#e1ebef" stroke-width="2"/>
+<circle cx="313.4" cy="304.7" r="6" fill="#e1ebef"/>
 <text x="319.2" y="328.8" text-anchor="middle" font-size="17" fill="#e1ebef">3</text>
-<path d="M313.4 304.7 L192.6 138.5" stroke="#55eebc" stroke-width="2"/>
-<circle cx="192.6" cy="138.5" r="6" fill="#55eebc"/>
+<path d="M313.4 304.7 L192.6 138.5" stroke="#e1ebef" stroke-width="2"/>
+<circle cx="192.6" cy="138.5" r="6" fill="#e1ebef"/>
 <text x="177.3" y="133.4" text-anchor="middle" font-size="17" fill="#e1ebef">4</text>
-<text x="280.0" y="368.0" text-anchor="middle" font-size="21" fill="#55eebc">+1.2 MHz</text>
+<text x="280.0" y="368.0" text-anchor="middle" font-size="21" fill="#e1ebef">+1.2 MHz</text>
 <text x="280.0" y="397.0" text-anchor="middle" font-size="18" fill="#e1ebef">+216° per sample</text>
 <path d="M670.0 202.0 L930.0 202.0" stroke="#2a404e" stroke-width="1"/>
 <path d="M800.0 72.0 L800.0 332.0" stroke="#2a404e" stroke-width="1"/>
 <text x="939.0" y="207.0" text-anchor="start" font-size="18" fill="#a2b7c4">I</text>
 <text x="809.0" y="81.0" text-anchor="start" font-size="18" fill="#a2b7c4">Q</text>
 <circle cx="800" cy="202" r="108" fill="none" stroke="#2a404e" stroke-width="2"/>
-<path d="M800.0 202.0 L908.0 202.0" stroke="#57bcff" stroke-width="2"/>
-<circle cx="908.0" cy="202.0" r="6" fill="#57bcff"/>
+<path d="M800.0 202.0 L908.0 202.0" stroke="#e1ebef" stroke-width="2"/>
+<circle cx="908.0" cy="202.0" r="6" fill="#e1ebef"/>
 <text x="927.0" y="208.0" text-anchor="middle" font-size="17" fill="#e1ebef">0</text>
-<path d="M908.0 202.0 L712.6 265.5" stroke="#57bcff" stroke-width="2"/>
-<circle cx="712.6" cy="265.5" r="6" fill="#57bcff"/>
+<path d="M908.0 202.0 L712.6 265.5" stroke="#e1ebef" stroke-width="2"/>
+<circle cx="712.6" cy="265.5" r="6" fill="#e1ebef"/>
 <text x="697.3" y="282.6" text-anchor="middle" font-size="17" fill="#e1ebef">1</text>
-<path d="M712.6 265.5 L833.4 99.3" stroke="#57bcff" stroke-width="2"/>
-<circle cx="833.4" cy="99.3" r="6" fill="#57bcff"/>
+<path d="M712.6 265.5 L833.4 99.3" stroke="#e1ebef" stroke-width="2"/>
+<circle cx="833.4" cy="99.3" r="6" fill="#e1ebef"/>
 <text x="839.2" y="87.2" text-anchor="middle" font-size="17" fill="#e1ebef">2</text>
-<path d="M833.4 99.3 L833.4 304.7" stroke="#57bcff" stroke-width="2"/>
-<circle cx="833.4" cy="304.7" r="6" fill="#57bcff"/>
+<path d="M833.4 99.3 L833.4 304.7" stroke="#e1ebef" stroke-width="2"/>
+<circle cx="833.4" cy="304.7" r="6" fill="#e1ebef"/>
 <text x="839.2" y="328.8" text-anchor="middle" font-size="17" fill="#e1ebef">3</text>
-<path d="M833.4 304.7 L712.6 138.5" stroke="#57bcff" stroke-width="2"/>
-<circle cx="712.6" cy="138.5" r="6" fill="#57bcff"/>
+<path d="M833.4 304.7 L712.6 138.5" stroke="#e1ebef" stroke-width="2"/>
+<circle cx="712.6" cy="138.5" r="6" fill="#e1ebef"/>
 <text x="697.3" y="133.4" text-anchor="middle" font-size="17" fill="#e1ebef">4</text>
-<text x="800.0" y="368.0" text-anchor="middle" font-size="21" fill="#57bcff">−0.8 MHz</text>
+<text x="800.0" y="368.0" text-anchor="middle" font-size="21" fill="#e1ebef">−0.8 MHz</text>
 <text x="800.0" y="397.0" text-anchor="middle" font-size="18" fill="#e1ebef">-144° per sample</text>
 </svg>

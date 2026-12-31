@@ -4,7 +4,6 @@ impl Guide {
     pub(super) fn article(&mut self, ui: &mut Ui, page: &Page) {
         let size = 18. + f32::from(self.zoom);
         ui.spacing_mut().item_spacing.y = 11.;
-        ui.visuals_mut().hyperlink_color = BLUE;
         let chapter = PAGES.iter().find(|p| p.chapter == page.chapter).unwrap();
         ui.label(
             RichText::new(format!(
@@ -18,7 +17,11 @@ impl Guide {
             ))
             .monospace()
             .size(12.)
-            .color(GREEN),
+            .color(match page.file {
+                "1090es.md" => ES,
+                "uat.md" => UAT,
+                _ => SOFT,
+            }),
         );
         ui.label(RichText::new(&page.title).size(size + 14.).color(INK));
         for (id, block) in page.blocks.iter().enumerate() {
@@ -40,7 +43,7 @@ impl Guide {
                                         RichText::new(&code.value)
                                             .monospace()
                                             .size(size - 4.)
-                                            .color(GREEN),
+                                            .color(FOCUS),
                                     );
                                 });
                         });
@@ -74,18 +77,18 @@ impl Guide {
             ..Default::default()
         };
         if !prefix.is_empty() {
-            job.append(prefix, 0., fmt(FontId::proportional(size), GREEN));
+            job.append(prefix, 0., fmt(FontId::proportional(size), FOCUS));
         }
         let mut links = Vec::new();
         for node in nodes {
             let format = match node {
-                Node::Strong(_) => fmt(FontId::proportional(size + 1.), GREEN),
-                Node::InlineCode(_) => fmt(FontId::monospace(size - 2.), AMBER),
+                Node::Strong(_) => fmt(FontId::proportional(size + 1.), FOCUS),
+                Node::InlineCode(_) => fmt(FontId::monospace(size - 2.), REFERENCE),
                 Node::Link(link) => {
                     links.push((job.sections.len(), &link.url));
                     TextFormat {
-                        underline: Stroke::new(1_f32, BLUE),
-                        ..fmt(FontId::new(size, reading_family()), BLUE)
+                        underline: Stroke::new(1_f32, FOCUS),
+                        ..fmt(FontId::new(size, reading_family()), FOCUS)
                     }
                 }
                 _ => fmt(FontId::new(size, reading_family()), INK),
@@ -145,7 +148,7 @@ fn table(ui: &mut Ui, t: &markdown::mdast::Table, size: f32) {
         } else {
             FontId::new(size, reading_family())
         };
-        let color = if i == 0 { GREEN } else { INK };
+        let color = if i == 0 { FOCUS } else { INK };
         let cells: Vec<_> = row
             .children()
             .unwrap()

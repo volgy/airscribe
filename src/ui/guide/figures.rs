@@ -98,7 +98,7 @@ impl Figures {
                 self.antenna = i;
             }
             if res.hovered() || self.antenna == i {
-                ui.painter().circle_stroke(point, 23. * scale, (2., AMBER));
+                ui.painter().circle_stroke(point, 23. * scale, (2., FOCUS));
             }
         }
         ui.horizontal(|ui| {
@@ -108,7 +108,7 @@ impl Figures {
             }
         });
         let row = &rows[self.antenna];
-        ui.label(RichText::new(&row[1]).color(AMBER).size(18.));
+        ui.label(RichText::new(&row[1]).color(FOCUS).size(18.));
         ui.label(RichText::new(&row[2]).font(FontId::new(16., reading_family())));
     }
 
@@ -152,7 +152,7 @@ impl Figures {
         }
         let (_, r) = ui.allocate_space(vec2(ui.available_width(), 32. + 24. * bands.len() as f32));
         let p = ui.painter_at(r);
-        let x = |v: f32| r.left() + 136. + (v - lo) / (hi - lo) * (r.width() - 272.);
+        let x = |v: f32| r.left() + 175. + (v - lo) / (hi - lo) * (r.width() - 282.);
         for n in 0..=(((hi - lo) / step) as i32) {
             let t = lo + step * n as f32;
             let value = if log { 10f32.powf(t) } else { t };
@@ -166,6 +166,7 @@ impl Figures {
             line(&p, pos2(x(t), r.top() + 26.), pos2(x(t), r.bottom()), EDGE);
         }
         right(&p, r.right() - 4., r.top() + 11., "MHz", 12., SOFT);
+        right(&p, r.left() + 145., r.top() + 11., "ROLE", 11., SOFT);
         for (j, (i, a, b)) in bands.iter().copied().enumerate() {
             let row = &rows[i];
             let y = r.top() + 42. + 24. * j as f32;
@@ -174,26 +175,28 @@ impl Figures {
             if res.clicked() {
                 self.service = i;
             }
-            if res.hovered() || self.service == i {
-                p.rect_filled(area, 3., rgb(27, 53, 65));
-            }
-            let c = match row[2].as_str() {
-                "Receive" => BLUE,
-                "Transmit" => AMBER,
-                _ => GREEN,
+            highlight(&p, area, self.service == i, res.hovered());
+            let role = match row[2].as_str() {
+                "Receive" => "RX",
+                "Transmit" => "TX",
+                _ => "RX/TX",
             };
-            label(&p, r.left() + 5., y, &row[0], 14., INK);
+            let c = match row[1].as_str() {
+                "1090" => ES,
+                "978" => UAT,
+                _ => REFERENCE,
+            };
+            label(&p, r.left() + 7., y, &row[0], 14., c);
+            right(&p, r.left() + 145., y, role, 11., SOFT);
             line(&p, pos2(x(lo), y), pos2(x(hi), y), EDGE);
             p.line_segment([pos2(x(a), y), pos2(x(b), y)], Stroke::new(7_f32, c));
             dot(&p, pos2(x(a), y), c);
             right(&p, r.right() - 4., y, &row[1], 12., c);
         }
-        ui.horizontal(|ui| {
-            for (title, c) in [("Receive", BLUE), ("Transmit", AMBER), ("Both", GREEN)] {
-                ui.colored_label(c, title);
-            }
-            ui.colored_label(SOFT, "   Select a row to inspect");
-        });
+        ui.colored_label(
+            SOFT,
+            "RX  Receive     TX  Transmit     /     Select a row to inspect",
+        );
         let row = &rows[self.service];
         ui.label(
             RichText::new(format!("{}   /   {} MHz   ·   {}", row[0], row[1], row[3])).size(16.),
@@ -211,7 +214,7 @@ impl Figures {
                 ))
                 .monospace()
                 .size(15.)
-                .color(GREEN),
+                .color(ES),
             );
             if ui.button("Reset to 8D").clicked() {
                 self.byte = 0x8d;
@@ -221,15 +224,8 @@ impl Figures {
         let p = ui.painter_at(r);
         let x = |slot: usize| r.left() + 12. + slot as f32 * (r.width() - 24.) / 32.;
         let y = r.top();
-        mono(&p, x(0), y + 13., "PREAMBLE", 13., BLUE);
-        mono(
-            &p,
-            x(16),
-            y + 13.,
-            "CLICK A BIT TO MOVE ITS PULSE",
-            12.,
-            GREEN,
-        );
+        mono(&p, x(0), y + 13., "PREAMBLE", 13., REFERENCE);
+        mono(&p, x(16), y + 13., "CLICK A BIT TO MOVE ITS PULSE", 12., ES);
         for i in 0..=16 {
             let u = x(2 * i);
             line(&p, pos2(u, y + 32.), pos2(u, y + 139.), EDGE);
@@ -247,7 +243,7 @@ impl Figures {
                 if res.clicked() {
                     self.byte ^= mask;
                 }
-                let c = if res.hovered() { AMBER } else { GREEN };
+                let c = if res.hovered() { FOCUS } else { ES };
                 p.rect_filled(
                     area,
                     3.,
@@ -269,7 +265,7 @@ impl Figures {
             } else {
                 y + 132.
             };
-            let stroke = Stroke::new(2.5_f32, if slot < 16 { BLUE } else { GREEN });
+            let stroke = Stroke::new(2.5_f32, if slot < 16 { REFERENCE } else { ES });
             p.line_segment([pos2(x(slot), prev), pos2(x(slot), level)], stroke);
             p.line_segment([pos2(x(slot), level), pos2(x(slot + 1), level)], stroke);
             prev = level;
@@ -311,7 +307,8 @@ impl Figures {
             (bias + 54., bias - 54.)
         };
         let (_, r) = ui.allocate_space(vec2(ui.available_width(), 216.));
-        for (i, (step, c)) in [(a, GREEN), (b, BLUE)].into_iter().enumerate() {
+        for (i, step) in [a, b].into_iter().enumerate() {
+            let c = if alias { INK } else { UAT };
             let center = pos2(
                 r.left() + r.width() * (0.25 + 0.5 * i as f32),
                 r.top() + 108.,
@@ -368,16 +365,16 @@ impl Figures {
                 dot(&p, point, c);
                 prev = point;
             }
-            dot(&p, center + Vec2::X * radius, AMBER);
+            p.circle_stroke(center + Vec2::X * radius, 5., (2., FOCUS));
         }
         if alias {
             ui.colored_label(
                 SOFT,
-                "Five samples at 2 MS/s   /   The arc shows the first step from amber. Try +2 MHz.",
+                "Five samples at 2 MS/s   /   The arc shows the first step from the ring. Try +2 MHz.",
             );
         } else {
             ui.colored_label(
-                if b >= 0. || a <= 0. { AMBER } else { SOFT },
+                if b >= 0. || a <= 0. { CAUTION } else { SOFT },
                 format!(
                     "Midpoint  {:+.1}°   /   {}",
                     (a + b) / 2.,

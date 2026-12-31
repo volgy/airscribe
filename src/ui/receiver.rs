@@ -67,7 +67,7 @@ impl App {
                 RichText::new("LIVE SETTINGS")
                     .monospace()
                     .size(13.)
-                    .color(GREEN),
+                    .color(source_color(Mode::Live)),
             );
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let hint = if active == Mode::Live {
@@ -107,7 +107,11 @@ impl App {
                 RichText::new(format!("BIAS   /   {power}"))
                     .monospace()
                     .size(14.)
-                    .color(AMBER),
+                    .color(if self.config.tuning.iter().any(|t| t.bias) {
+                        CAUTION
+                    } else {
+                        SOFT
+                    }),
             );
             ui.label("DC on coax. Use only with compatible, unpowered loads.");
         });
@@ -127,7 +131,7 @@ impl App {
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new(format!("{}   /   {} MHz", band.link(), band.mhz()))
-                    .color(COLORS[i])
+                    .color(LINKS[i])
                     .size(18.),
             );
             if let Some(id) = device {
@@ -135,35 +139,45 @@ impl App {
             }
             if actual.is_some() {
                 ui.colored_label(
-                    if clip >= 0.05 { AMBER } else { SOFT },
+                    if clip >= 0.05 { CAUTION } else { SOFT },
                     format!("{clip:.3}% clip"),
                 );
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let visuals = &mut ui.visuals_mut().widgets;
+                for style in [
+                    &mut visuals.inactive,
+                    &mut visuals.hovered,
+                    &mut visuals.active,
+                ] {
+                    style.corner_radius = CornerRadius::same(4);
+                    style.bg_stroke = Stroke::new(1_f32, SOFT);
+                }
                 ui.checkbox(&mut t.bias, "Bias tee");
             });
         });
         ui.push_id(i, |ui| gain(ui, t, actual));
         if let Some(e) = error {
-            ui.colored_label(AMBER, e);
+            ui.colored_label(FAULT, e);
         }
     }
 }
 
 fn source(ui: &mut Ui, mode: Mode, active: Mode) -> bool {
-    let (caption, description, color) = if mode == Mode::Live {
-        ("Live", "Dual RTL-SDR   /   1090 + 978 MHz", GREEN)
+    let color = source_color(mode);
+    let (caption, description) = if mode == Mode::Live {
+        ("Live", "Dual RTL-SDR   /   1090 + 978 MHz")
     } else {
-        ("Simulation", "Generated I/Q   /   No USB required", BLUE)
+        ("Simulation", "Generated I/Q   /   No USB required")
     };
     let (r, res) = ui.allocate_exact_size(vec2(316., 88.), Sense::click());
     let res = res.on_hover_cursor(CursorIcon::PointingHand);
     let p = ui.painter();
     let hot = res.hovered() || res.has_focus();
-    p.rect_filled(r, 6., color.gamma_multiply(if hot { 0.22 } else { 0.10 }));
+    p.rect_filled(r, 12., color.gamma_multiply(if hot { 0.22 } else { 0.10 }));
     p.rect_stroke(
         r,
-        6.,
+        12.,
         (
             1.,
             if hot {
@@ -221,7 +235,7 @@ pub(super) fn gain(ui: &mut Ui, t: &mut Tuning, actual: Option<Tuning>) {
                 }
             }
             GainMode::Tuner => {
-                ui.colored_label(AMBER, "Watch clipping");
+                ui.colored_label(CAUTION, "Watch clipping");
             }
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -238,6 +252,7 @@ mod tests {
     #[test]
     fn startup_choices_are_distinct_and_leave_usb_idle_until_launch() {
         let ctx = Context::default();
+        theme::apply(&ctx);
         let mut app = App::new(Mode::Off, Settings::default(), None);
         assert!(app.receiver_open);
         for (x, expected) in [(150., Mode::Live), (460., Mode::Demo)] {

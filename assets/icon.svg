@@ -11,6 +11,6 @@
            H187 C131 463 102 458 77 433 C54 410 49 380 49 325
            V187 C49 131 54 102 79 77 C102 54 132 49 187 49 Z"/>
   <!-- Same chevrons and scale ratios as App::header. -->
-  <path transform="translate(256 260) scale(9)" fill="none" stroke="#55eebc" stroke-width="3.5"
+  <path transform="translate(256 260) scale(9)" fill="none" stroke="#ffffff" stroke-width="3.5"
         d="M-16 -4 L0 -11 L16 -4 M-13 3 L0 -4 L13 3 M-10 10 L0 3 L10 10"/>
 </svg>
