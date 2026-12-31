@@ -6,15 +6,17 @@ A native Rust receiver and teaching instrument for ADS-B on two data links, 1090
 
 ## Run
 
-Use a current stable Rust toolchain. `cargo run --release` opens the source chooser. Nothing opens the radios until you choose **Start Live**. **Start Simulation** runs two offline I/Q streams. Close the chooser to read the Field Guide with both channels stopped.
+Use a current stable Rust toolchain. `cargo run --release` opens the source chooser. Choose **1090ES only** or **UAT only** for one RTL-SDR, or **Both** (the default) for two independent radios. **Start Live** opens the selected hardware. **Start Simulation** generates the selected I/Q streams offline. Close the chooser to read the Field Guide with reception stopped.
 
 ![Source chooser and live receiver defaults](docs/receivers.png)
 
-**Live reception now defaults to both bias tees ON.** This assumes two bias-capable RTL-SDRs feeding an unpowered dual SAWbird+ ADS-B. Disable bias before starting if you use external power, a DC short or an incompatible load. To skip the dialog, choose the appropriate command.
+**Live reception defaults to bias ON for each selected radio.** The SAWbird is optional. For a passive antenna, external power or any load that cannot accept DC, clear **Bias tee** before starting or use `--no-bias`. To skip the dialog, choose the appropriate command.
 
 | Source | Command |
 | --- | --- |
 | Offline simulation | `cargo run --release -- --simulation` |
+| One radio, 1090ES, passive antenna | `cargo run --release -- --live --1090 --no-bias` |
+| One radio, UAT, passive antenna | `cargo run --release -- --live --978 --no-bias` |
 | Two RTL-SDRs powering the dual SAWbird | `cargo run --release -- --live` |
 | Live with both bias tees disabled | `cargo run --release -- --live --no-bias` |
 
@@ -22,10 +24,10 @@ Live reception needs a local librtlsdr with bias-tee support. On macOS, Airscrib
 
 **Power matters.** Each side of this [dual SAWbird](https://www.nooelec.com/store/downloads/dl/file/id/116/product/0/sawbird_ads_b_datasheet_revision_1.pdf) takes bias power separately. Use bias only with a compatible load on that port and no other power source. The [RTL-SDR Blog V3 guide](https://www.rtl-sdr.com/rtl-sdr-blog-v-3-dongles-user-guide/) explains the bias supply and short-circuit risk. The software requests bias off on orderly shutdown, including Ctrl-C. A disconnected device, driver failure or forced process termination can prevent cleanup. The indicator reports driver configuration, without voltage or current sensing.
 
-**Receivers** reopens the same chooser and per-channel controls. Review the bias setting for each side **before** starting live reception. Once live, gain, correction and power changes apply immediately. Device order takes effect at restart. Stop & power down releases both radios. Changing source clears the aircraft list, packet history and held frame.
+**Receivers** reopens the chooser. Gain, correction and bias apply immediately to the current live setup. When you change links, device index or order, review the settings and choose **Restart Live** to apply them. Closing the dialog during reception discards pending changes. **Stop & power down** releases the active radios. Restarting clears the aircraft list, packet history, held frame and link filter.
 
-* When both bias tees are requested, Auto compares 1090 MHz receive power at equal gain before opening the two streams. The SAWbird's 978 MHz path should strongly reject 1090 MHz. The heuristic assigns #1 to 1090 only if it has more than four times the power of #0. Otherwise #0 gets 1090. Without dual bias, Auto uses index order.
-* Use `--normal` or `--swap` to force #0 or #1 onto 1090 MHz. No EEPROM changes are needed. USB indices can change on reconnection.
+* **One link** opens RTL #0 by default, even for UAT. Set **RTL-SDR index** or use `--device N` to pick another connected radio. For example, `--live --978 --device 1 --no-bias` uses only #1 and skips the path probe. USB indices can change on reconnection.
+* **Both links** use RTL #0 and #1. With both bias tees enabled, Auto compares 1090 MHz receive power at equal gain before opening the two streams. The SAWbird's 978 MHz path should strongly reject 1090 MHz. The heuristic assigns #1 to 1090 only if it has more than four times the power of #0. Otherwise #0 gets 1090. Without dual bias, Auto uses index order. Use `--normal` or `--swap` to force #0 or #1 onto 1090 MHz.
 * For a headless check, append `--check 30`. For a timed graphical run with frame statistics, append `--benchmark 15`. Times are seconds including startup. FPS counts UI updates. The UI time measures the update function and excludes GPU presentation.
 
 ## Gain and command-line options
@@ -34,14 +36,16 @@ The chooser and CLI share defaults. Both channels use **Airscribe AGC** with zer
 
 | Option | Effect |
 | --- | --- |
+| `--1090` / `--978` / `--both` | Select 1090ES, UAT or both links for live reception or simulation |
+| `--device N` | Choose a zero-based RTL-SDR index with `--1090` or `--978` |
 | `--agc` / `--tuner-agc` / `--no-agc` | Airscribe AGC, RTL tuner AGC or manual |
 | `--gain DB` | Manual gain from 0 to 49.6 dB, rounded to the nearest supported R820T step |
 | `--ppm N` | Integer frequency correction from −50 to +50 ppm |
 | `--bias` / `--no-bias` | Request bias power on or off |
-| `--normal` / `--swap` | Override automatic path assignment |
+| `--normal` / `--swap` | Override automatic path assignment with both links enabled |
 | `--help` | Show startup options |
 
-The gain, AGC, correction and bias options apply to both radios. Append `-1090` or `-978` to change just one link. Options apply in order. Without a source flag these settings prefill the interactive chooser. Timed runs default to simulation and require `--live` for radio options.
+Gain, AGC, correction and bias options apply to all selected radios. Append `-1090` or `-978` to target one enabled link. Options apply in order. Without a source flag these settings prefill the interactive chooser. Timed runs default to simulation and require `--live` for radio options.
 
 ```sh
 cargo run --release -- --live --agc --gain-978 28 --ppm-1090 -2

@@ -14,13 +14,13 @@ What has to happen between a pulse arriving at an antenna and a track appearing 
 
 ## Using the guide in Airscribe
 
-Run `cargo run --release -- --simulation` for two repeatable simulated channels without hardware. The [receiver setup](../README.md#run) explains live reception. All experiments are receive-only.
+Run `cargo run --release -- --simulation` for two repeatable simulated channels without hardware. Add `--1090` or `--978` to study one link at a time. The [receiver setup](../README.md#run) explains live reception with one or two radios. All experiments are receive-only.
 
 Open **Field guide**. Search filters sections by heading and body text. Select a chapter to expand its sections. Use **A−** and **A+** to adjust text size. **Pop out** keeps the guide beside the receiver while you work. **Dock guide** returns it to the main window.
 
 * Select an antenna number in the aircraft drawing. On the spectrum tour choose **950–1250** to separate the surveillance links and ranging channels.
 * In the 1090ES chapter click any data bit. In the UAT chapter change carrier error. In the receiver chapter try a tone offset of +2 MHz. The diagrams are ideal models with independent controls.
-* In the 1090ES and UAT chapters, **Packet lab** holds a matching frame from the current source. It prefers the current packet, then looks for the newest match in the log. If none is available, the button indicates that the receiver is waiting. **Resume** releases the held frame. This action uses received data independently of the diagram settings.
+* In the 1090ES and UAT chapters, **Packet lab** holds a matching frame from the current source. It prefers the current packet, then looks for the newest match in the log. If no frame is available, the guide shows whether the receiver is waiting, stopped or the link is disabled. **Resume** releases the held frame. This action uses received data independently of the diagram settings.
 
 ![Field guide showing the interactive antenna atlas](field-guide.png)
 

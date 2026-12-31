@@ -7,9 +7,14 @@ use crate::{
 
 impl App {
     pub(super) fn receiver(&mut self, ctx: &Context) {
+        let mut draft = self.receiver_draft.take().unwrap();
         let mut action = None;
         let mut close = false;
-        let modal = Modal::new(Id::new("receivers"))
+        // Keep the launch buttons stationary when changing the number of radios.
+        let id = Id::new("receivers");
+        let top = (ctx.screen_rect().height() * 0.5 - 285.).max(8.);
+        let modal = Modal::new(id)
+            .area(Modal::default_area(id).anchor(Align2::CENTER_TOP, vec2(0., top)))
             .backdrop_color(Color32::from_black_alpha(184))
             .frame(
                 Frame::NONE
@@ -19,17 +24,31 @@ impl App {
                     .inner_margin(24),
             )
             .show(ctx, |ui| {
-                self.receiver_controls(ui, &mut action, &mut close);
+                self.receiver_controls(ui, &mut draft, &mut action, &mut close);
             });
         if let Some(mode) = action {
+            if mode != Mode::Off {
+                self.config = draft;
+            }
             self.restart(mode);
         } else if close || modal.should_close() {
-            self.receiver_open = false;
+            if self.engine.mode == Mode::Off {
+                self.config = draft;
+            }
+        } else {
+            self.receiver_draft = Some(draft);
         }
     }
 
-    fn receiver_controls(&mut self, ui: &mut Ui, action: &mut Option<Mode>, close: &mut bool) {
+    fn receiver_controls(
+        &mut self,
+        ui: &mut Ui,
+        draft: &mut Settings,
+        action: &mut Option<Mode>,
+        close: &mut bool,
+    ) {
         let active = self.engine.mode;
+        let was_current = same_inputs(&self.config, draft);
         ui.set_width(642.);
         ui.spacing_mut().item_spacing = vec2(10., 10.);
         ui.horizontal(|ui| {
@@ -54,10 +73,35 @@ impl App {
             .size(30.),
         );
         ui.horizontal(|ui| {
-            if source(ui, Mode::Live, active) {
+            ui.label("Data links");
+            for (links, title, accent) in [
+                (Links::Both, "Both", None),
+                (Links::Only(Band::Es), "1090ES only", Some(ES)),
+                (Links::Only(Band::Uat), "UAT only", Some(UAT)),
+            ] {
+                let r = ui
+                    .allocate_space(vec2(if links == Links::Both { 60. } else { 98. }, 27.))
+                    .1;
+                if accented_button(ui, r, title, draft.links == links, accent) {
+                    draft.links = links;
+                }
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let hint = if active != Mode::Off && self.config.links != draft.links {
+                    "Changes on start or restart"
+                } else if draft.links == Links::Both {
+                    "Live requires two RTL-SDRs"
+                } else {
+                    "Live requires one RTL-SDR"
+                };
+                ui.colored_label(SOFT, hint);
+            });
+        });
+        ui.horizontal(|ui| {
+            if source(ui, Mode::Live, active, draft.links) {
                 *action = Some(Mode::Live);
             }
-            if source(ui, Mode::Demo, active) {
+            if source(ui, Mode::Demo, active, draft.links) {
                 *action = Some(Mode::Demo);
             }
         });
@@ -70,7 +114,7 @@ impl App {
                     .color(SOFT),
             );
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let hint = if active == Mode::Live {
+                let hint = if active == Mode::Live && same_inputs(&self.config, draft) {
                     "Gain, correction and bias apply immediately"
                 } else {
                     "Applied only when live reception starts"
@@ -79,21 +123,37 @@ impl App {
             });
         });
         ui.separator();
-        ui.horizontal(|ui| {
-            ui.label("Device order");
-            ui.selectable_value(&mut self.config.order, Order::Auto, "Auto");
-            ui.selectable_value(&mut self.config.order, Order::Normal, "#0 on 1090 MHz");
-            ui.selectable_value(&mut self.config.order, Order::Swap, "#1 on 1090 MHz");
-        });
-        let dual = self.config.tuning.iter().all(|t| t.bias);
-        let order_hint = if dual {
-            "Order applies at start. Auto probes both SAWbird paths at equal gain."
+        if draft.links == Links::Both {
+            ui.horizontal(|ui| {
+                ui.label("Device order");
+                ui.selectable_value(&mut draft.order, Order::Auto, "Auto");
+                ui.selectable_value(&mut draft.order, Order::Normal, "#0 on 1090 MHz");
+                ui.selectable_value(&mut draft.order, Order::Swap, "#1 on 1090 MHz");
+            });
+            let hint = if draft.tuning.iter().all(|t| t.bias) {
+                "Order applies at start. Auto probes both SAWbird paths at equal gain."
+            } else {
+                "Order applies at start. With either bias tee off, Auto uses #0 on 1090 MHz."
+            };
+            ui.colored_label(SOFT, hint);
         } else {
-            "Order applies at start. With either bias tee off, Auto uses #0 on 1090 MHz."
-        };
-        ui.colored_label(SOFT, order_hint);
-        for i in 0..BANDS.len() {
-            self.radio_controls(ui, i);
+            ui.horizontal(|ui| {
+                ui.label("RTL-SDR index");
+                ui.add(DragValue::new(&mut draft.device).prefix("#").speed(0.1))
+                    .on_hover_text("Drag or click to enter the USB device index.");
+                ui.colored_label(SOFT, "Use #0 when only one radio is connected.");
+            });
+        }
+        let current = same_inputs(&self.config, draft);
+        if active == Mode::Live && current && !was_current {
+            // Returning to the running radios must not apply edits for another device.
+            draft.tuning = self.config.tuning;
+        }
+        for &i in draft.links.indices() {
+            self.radio_controls(ui, i, &mut draft.tuning[i], current);
+        }
+        if active == Mode::Live && current {
+            self.config.tuning = draft.tuning;
         }
         if active != Mode::Off {
             ui.separator();
@@ -102,15 +162,16 @@ impl App {
             }
         }
     }
-    fn radio_controls(&mut self, ui: &mut Ui, i: usize) {
+    fn radio_controls(&self, ui: &mut Ui, i: usize, t: &mut Tuning, current: bool) {
         let band = BANDS[i];
         ui.separator();
-        let (device, actual, clip, error) = {
+        let (device, actual, clip, error) = if current {
             let f = self.engine.feeds[i].lock().unwrap();
             let s = &f.stats;
             (s.device, s.actual, s.clip, s.error.clone())
+        } else {
+            (None, None, 0., None)
         };
-        let t = &mut self.config.tuning[i];
         ui.horizontal(|ui| {
             ui.label(
                 RichText::new(format!("{}   /   {} MHz", band.link(), band.mhz()))
@@ -138,7 +199,7 @@ impl App {
                 }
                 ui.checkbox(&mut t.bias, "Bias tee · DC on coax")
                     .on_hover_text(
-                        "Enable only for a compatible, unpowered load. Disable for external power.",
+                        "Enable only for a compatible, unpowered load. Disable for a passive antenna or external power.",
                     );
             });
         });
@@ -149,10 +210,25 @@ impl App {
     }
 }
 
-fn source(ui: &mut Ui, mode: Mode, active: Mode) -> bool {
+fn same_inputs(a: &Settings, b: &Settings) -> bool {
+    a.links == b.links
+        && match a.links {
+            Links::Both => a.order == b.order,
+            Links::Only(_) => a.device == b.device,
+        }
+}
+
+fn source(ui: &mut Ui, mode: Mode, active: Mode, links: Links) -> bool {
     let color = source_color(mode);
     let (caption, description) = if mode == Mode::Live {
-        ("Live", "Dual RTL-SDR   /   1090 + 978 MHz")
+        (
+            "Live",
+            match links {
+                Links::Both => "Dual RTL-SDR   /   1090 + 978 MHz",
+                Links::Only(Band::Es) => "RTL-SDR   /   1090 MHz",
+                Links::Only(Band::Uat) => "RTL-SDR   /   978 MHz",
+            },
+        )
     } else {
         ("Simulation", "Generated I/Q   /   No USB required")
     };
@@ -233,9 +309,16 @@ mod tests {
         let ctx = Context::default();
         theme::apply(&ctx);
         let mut app = App::new(Mode::Off, Settings::default(), None);
-        assert!(app.receiver_open);
-        for (x, expected) in [(150., Mode::Live), (460., Mode::Demo)] {
-            let pos = pos2(x, 110.);
+        let mut draft = app.receiver_draft.unwrap();
+        let es = Links::Only(Band::Es);
+        let uat = Links::Only(Band::Uat);
+        for (pos, links, expected) in [
+            (pos2(185., 92.), es, None),
+            (pos2(150., 155.), es, Some(Mode::Live)),
+            (pos2(290., 92.), uat, None),
+            (pos2(460., 155.), uat, Some(Mode::Demo)),
+            (pos2(92., 92.), Links::Both, None),
+        ] {
             let mut action = None;
             for pressed in [None, Some(true), Some(false)] {
                 let mut events = vec![Event::PointerMoved(pos)];
@@ -255,13 +338,31 @@ mod tests {
                     },
                     |ctx| {
                         CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
-                            app.receiver_controls(ui, &mut action, &mut false);
+                            app.receiver_controls(ui, &mut draft, &mut action, &mut false);
                         });
                     },
                 );
             }
-            assert_eq!(action, Some(expected));
+            assert_eq!(action, expected);
+            assert_eq!(draft.links, links);
+            assert_eq!(app.config.links, Links::Both);
             assert_eq!(app.engine.mode, Mode::Off);
         }
+    }
+
+    #[test]
+    fn switching_links_clears_a_previous_filter_and_held_frame() {
+        let mut app = App::new(Mode::Off, Settings::default(), None);
+        let mut samples = vec![rustfft::num_complex::Complex32::default(); 16384];
+        crate::sim::Sim::new().fill(Band::Es, 0., &mut samples);
+        crate::dsp::Demod::new(Band::Es).push(&samples, |p| app.traffic.push(p));
+        app.filter = 1;
+        app.hold();
+        assert!(app.traffic.held.is_some());
+        app.config.links = Links::Only(Band::Uat);
+        app.restart(Mode::Demo);
+        assert_eq!(app.filter, 0);
+        assert!(app.traffic.current().is_none());
+        assert!(app.traffic.held.is_none());
     }
 }

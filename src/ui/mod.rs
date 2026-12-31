@@ -123,7 +123,7 @@ struct App {
     display: signal::Display,
     page: usize,
     guide: guide::Guide,
-    receiver_open: bool,
+    receiver_draft: Option<Settings>,
     filter: usize,
     byte: usize,
     lesson: lesson::Lesson,
@@ -149,7 +149,7 @@ pub fn run(mode: Mode, config: Settings, duration: Option<f32>) -> eframe::Resul
         ..Default::default()
     };
     eframe::run_native(
-        "Airscribe  /  Dual-band receiver",
+        "Airscribe  /  ADS-B receiver",
         options,
         Box::new(move |cc| {
             let mut fonts = FontDefinitions::default();
@@ -195,7 +195,7 @@ impl App {
             display: Default::default(),
             page: 0,
             guide: Default::default(),
-            receiver_open: mode == Mode::Off,
+            receiver_draft: (mode == Mode::Off).then_some(config),
             filter: 0,
             byte: 0,
             lesson: Default::default(),
@@ -216,7 +216,8 @@ impl App {
         self.signals = Default::default();
         self.engine = Engine::start(mode, self.config);
         self.map.reset(mode);
-        self.receiver_open = false;
+        self.receiver_draft = None;
+        self.filter = 0;
         self.table_scroll = 0;
         self.log_scroll = 0;
         self.snapshot.clear();
@@ -225,9 +226,9 @@ impl App {
     }
     fn drain(&mut self, ctx: &Context) {
         let mut incoming = vec![];
-        for (i, feed) in self.engine.feeds.iter().enumerate() {
+        for &i in self.config.links.indices() {
             let (lines, packets) = {
-                let mut f = feed.lock().unwrap();
+                let mut f = self.engine.feeds[i].lock().unwrap();
                 (std::mem::take(&mut f.lines), std::mem::take(&mut f.packets))
             };
             self.signals[i].update(ctx, i, lines, &self.display);
@@ -302,9 +303,9 @@ impl App {
             ui,
             rect(x - 135., y - 16., 118., 32.),
             "Receivers",
-            self.receiver_open,
+            self.receiver_draft.is_some(),
         ) {
-            self.receiver_open = !self.receiver_open
+            self.receiver_draft = Some(self.config);
         }
     }
 
@@ -320,13 +321,15 @@ impl App {
             rect(r.left(), r.top(), left, top),
             &mut self.traffic,
             self.filter,
+            self.config.links,
         );
         self.table(ui, rect(r.left(), y, left, r.bottom() - y));
-        for i in 0..2 {
-            let h = (top - gap) / 2.;
+        let channels = self.config.links.indices();
+        let h = (top + gap) / channels.len() as f32 - gap;
+        for (row, &i) in channels.iter().enumerate() {
             self.channel(
                 ui,
-                rect(x, r.top() + i as f32 * (h + gap), width, h),
+                rect(x, r.top() + row as f32 * (h + gap), width, h),
                 i,
                 false,
             );
@@ -339,12 +342,12 @@ impl App {
         line(p, r.left_top(), r.right_top(), EDGE);
         let y = r.center().y;
         let mut x = 18.;
-        for (i, feed) in self.engine.feeds.iter().enumerate() {
-            let f = feed.lock().unwrap();
+        for &i in self.config.links.indices() {
+            let f = self.engine.feeds[i].lock().unwrap();
             let s = &f.stats;
             let source = match (self.engine.mode, s.device) {
                 (Mode::Live, Some(id)) => format!("RTL #{id}"),
-                (Mode::Live, None) => "PROBE".to_owned(),
+                (Mode::Live, None) => "START".to_owned(),
                 (Mode::Demo, _) => "SIM".to_owned(),
                 _ => "OFF".to_owned(),
             };
@@ -414,7 +417,7 @@ impl eframe::App for App {
             ctx.send_viewport_cmd(ViewportCommand::Close);
         }
         if ctx.input(|i| i.key_pressed(egui::Key::Space))
-            && !self.receiver_open
+            && self.receiver_draft.is_none()
             && self.page != 3
             && !ctx.wants_keyboard_input()
         {
@@ -435,7 +438,7 @@ impl eframe::App for App {
                 self.footer(ui, rect(0., r.height() - 29., r.width(), 29.));
             });
         self.guide_window(ctx);
-        if self.receiver_open {
+        if self.receiver_draft.is_some() {
             self.receiver(ctx)
         }
         *self.engine.settings.lock().unwrap() = self.config;

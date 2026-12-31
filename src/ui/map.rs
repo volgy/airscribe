@@ -92,7 +92,7 @@ impl Map {
             .min(350.);
         self.auto_center = false;
     }
-    pub fn draw(&mut self, ui: &Ui, r: Rect, t: &mut Traffic, filter: usize) {
+    pub fn draw(&mut self, ui: &Ui, r: Rect, t: &mut Traffic, filter: usize, links: Links) {
         let p = panel(ui, r);
         let x = r.left();
         let y = r.top();
@@ -103,15 +103,15 @@ impl Map {
             .filter(|(k, t)| t.data.pos.is_some() && (filter == 0 || filter == k.0 + 1))
             .count();
         mono(&p, x + 104., y + 21., format!("{count} MAPPED"), 11., SOFT);
-        for (i, band) in BANDS.iter().enumerate() {
-            let at = pos2(x + 210. + 82. * i as f32, y + 21.);
+        for (slot, &i) in links.indices().iter().enumerate() {
+            let at = pos2(x + 210. + 82. * slot as f32, y + 21.);
             let color = if filter == 0 || filter == i + 1 {
                 LINKS[i]
             } else {
                 DIM
             };
             dot(&p, at, color);
-            mono(&p, at.x + 11., at.y, band.link(), 12., color);
+            mono(&p, at.x + 11., at.y, BANDS[i].link(), 12., color);
         }
         let last = r.right() - 12.;
         if button(ui, rect(last - 131., y + 7., 55., 26.), "Fit all", false) {

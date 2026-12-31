@@ -22,7 +22,18 @@ fn scroll(ui: &Ui, r: Rect, offset: &mut usize, count: usize, visible: usize) {
         );
     }
 }
-fn filters(ui: &Ui, r: Rect, filter: &mut usize) {
+fn filters(ui: &Ui, r: Rect, filter: &mut usize, links: Links) {
+    if let Links::Only(band) = links {
+        right(
+            ui.painter(),
+            r.right() - 16.,
+            r.top() + 21.,
+            format!("{}  /  {} MHz", band.link(), band.mhz()),
+            12.,
+            LINKS[links.indices()[0]],
+        );
+        return;
+    }
     for (j, &(s, accent)) in [
         ("All", None),
         (Band::Es.link(), Some(ES)),
@@ -87,7 +98,7 @@ impl App {
             13.,
             INK,
         );
-        filters(ui, r, &mut self.filter);
+        filters(ui, r, &mut self.filter, self.config.links);
         let labels = ["FLIGHT", "ADDRESS", "LINK", "ALT FT", "KT", "TRK", "SEEN"];
         let xs = [0., 0.19, 0.36, 0.49, 0.64, 0.75, 0.87].map(|v| x + v * (r.width() - 20.));
         for (j, name) in labels.iter().enumerate() {
@@ -350,7 +361,7 @@ impl App {
         let x = r.left() + 15.;
         let y = r.top();
         label(&p, x, y + 20., "Verified packets", 20., INK);
-        filters(ui, list, &mut self.filter);
+        filters(ui, list, &mut self.filter, self.config.links);
         let body = rect(
             list.left() + 2.,
             y + 49.,

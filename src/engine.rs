@@ -29,8 +29,25 @@ pub enum Order {
     Normal,
     Swap,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Links {
+    Both,
+    Only(Band),
+}
+impl Links {
+    // Keep the channel index stable even when UAT is the only stream.
+    pub fn indices(self) -> &'static [usize] {
+        match self {
+            Self::Both => &[0, 1],
+            Self::Only(Band::Es) => &[0],
+            Self::Only(Band::Uat) => &[1],
+        }
+    }
+}
 #[derive(Clone, Copy)]
 pub struct Settings {
+    pub links: Links,
+    pub device: u32,
     pub tuning: [Tuning; 2],
     pub order: Order,
     pub tolerance: u32,
@@ -40,6 +57,8 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            links: Links::Both,
+            device: 0,
             tuning: [
                 Tuning {
                     gain: 207,
@@ -54,6 +73,23 @@ impl Default for Settings {
         }
     }
 }
+impl Settings {
+    fn devices(&self, probe: impl FnOnce() -> bool) -> [Option<u32>; 2] {
+        match self.links {
+            Links::Only(Band::Es) => [Some(self.device), None],
+            Links::Only(Band::Uat) => [None, Some(self.device)],
+            Links::Both => {
+                let swap = match self.order {
+                    Order::Auto => self.tuning.iter().all(|t| t.bias) && probe(),
+                    Order::Swap => true,
+                    Order::Normal => false,
+                };
+                [Some(u32::from(swap)), Some(u32::from(!swap))]
+            }
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Stats {
     pub packets: u64,
@@ -88,10 +124,10 @@ pub struct Engine {
     task: Option<JoinHandle<()>>,
 }
 impl Engine {
-    pub fn start(mode: Mode, settings: Settings) -> Self {
+    pub fn start(mode: Mode, config: Settings) -> Self {
         let feeds = [Shared::default(), Shared::default()];
         let stop = Arc::new(AtomicBool::new(false));
-        let settings = Arc::new(Mutex::new(settings));
+        let settings = Arc::new(Mutex::new(config));
         let mut engine = Self {
             feeds: feeds.clone(),
             settings: settings.clone(),
@@ -103,19 +139,13 @@ impl Engine {
             return engine;
         }
         engine.task = Some(thread::spawn(move || {
-            let config = *settings.lock().unwrap();
-            let swap = match config.order {
-                Order::Auto if mode == Mode::Live && config.tuning.iter().all(|t| t.bias) => {
-                    probe(&stop)
-                }
-                Order::Swap => true,
-                _ => false,
-            };
+            let devices = config.devices(|| mode == Mode::Live && probe(&stop));
             if stop.load(Ordering::Relaxed) {
                 return;
             }
             thread::scope(|scope| {
-                for (i, feed) in feeds.into_iter().enumerate() {
+                for (i, (feed, device)) in feeds.into_iter().zip(devices).enumerate() {
+                    let Some(index) = device else { continue };
                     let stop = &stop;
                     let settings = &settings;
                     scope.spawn(move || {
@@ -140,7 +170,6 @@ impl Engine {
                                 }
                             }
                         } else {
-                            let index = (i as u32) ^ u32::from(swap);
                             feed.lock().unwrap().stats.device = Some(index);
                             if let Err(e) = live(index, i, &mut processor, settings, stop) {
                                 let mut f = feed.lock().unwrap();
@@ -347,5 +376,29 @@ impl<'a> Processor<'a> {
             self.clipped = 0;
             self.samples = 0;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn single_radio_never_probes_or_opens_a_second_path() {
+        let mut config = Settings {
+            links: Links::Only(Band::Uat),
+            ..Settings::default()
+        };
+        let no_probe = || panic!("unexpected radio probe");
+        assert_eq!(config.devices(no_probe), [None, Some(0)]);
+        config.device = 3;
+        config.links = Links::Only(Band::Es);
+        assert_eq!(config.devices(no_probe), [Some(3), None]);
+        config.links = Links::Both;
+        assert_eq!(config.devices(|| true), [Some(1), Some(0)]);
+        config.tuning[1].bias = false;
+        assert_eq!(config.devices(no_probe), [Some(0), Some(1)]);
+        config.order = Order::Swap;
+        assert_eq!(config.devices(no_probe), [Some(1), Some(0)]);
     }
 }

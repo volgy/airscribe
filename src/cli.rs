@@ -1,25 +1,30 @@
 use crate::{
-    engine::{Mode, Order, Settings},
+    decode::Band,
+    engine::{Links, Mode, Order, Settings},
     gain::{GAINS, GainMode},
     rtl::Tuning,
 };
 
-pub const USAGE: &str =
-    "airscribe [--live | --simulation] [OPTIONS] [--check SECONDS | --benchmark SECONDS]
+pub const USAGE: &str = "airscribe [--live | --simulation] [--both | --1090 | --978] [OPTIONS]
+          [--check SECONDS | --benchmark SECONDS]
 
 No mode       Show the source chooser without opening any radio
---live        Start both RTL-SDRs with both bias tees ON by default
+--live        Start live reception with bias power ON by default
 --simulation  Start offline simulation
+--both        Receive both links concurrently (default, two RTL-SDRs for live)
+--1090        Receive 1090ES only (one RTL-SDR for live)
+--978         Receive UAT only (one RTL-SDR for live)
 --check       Run headless and print reception statistics
 --benchmark   Run the GUI and print update rates
 Timed runs default to simulation unless --live is specified.
 
 Live settings (also prefill the chooser):
---no-bias     Disable both bias tees. Use for externally powered equipment.
+--device N    RTL-SDR index for --1090 or --978 (default 0, no probe)
+--no-bias     Disable bias power for passive antennas or external power
 --bias        Enable bias power for compatible unpowered loads only
 --normal      Assign RTL #0 to 1090 MHz, RTL #1 to 978 MHz
 --swap        Assign RTL #1 to 1090 MHz, RTL #0 to 978 MHz
-              Default order probes with both bias tees on, otherwise uses #0 on 1090.
+              Dual only. Auto probes with both bias tees on, else uses #0 on 1090.
 --agc         Airscribe adaptive tuner gain (default)
 --tuner-agc   Use the RTL-SDR tuner's automatic gain
 --no-agc      Manual gain (20.7 dB on 1090ES, 28.0 dB on UAT)
@@ -41,6 +46,9 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Options, String> 
     let mut check = false;
     let mut seconds = None;
     let mut live_options = false;
+    let mut links = None;
+    let mut device = None;
+    let mut targeted = [false; 2];
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--live" | "--simulation" => {
@@ -62,6 +70,27 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Options, String> 
                         .ok_or_else(|| format!("{arg} requires a positive number of seconds"))?,
                 );
             }
+            "--both" | "--1090" | "--978" => {
+                if links.is_some() {
+                    return Err("Choose one of --both, --1090 or --978".into());
+                }
+                links = Some(match arg.as_str() {
+                    "--1090" => Links::Only(Band::Es),
+                    "--978" => Links::Only(Band::Uat),
+                    _ => Links::Both,
+                });
+            }
+            "--device" => {
+                live_options = true;
+                if device.is_some() {
+                    return Err("Choose one RTL-SDR index".into());
+                }
+                device = Some(
+                    args.next()
+                        .and_then(|v| v.parse::<u32>().ok())
+                        .ok_or("--device requires a non-negative RTL-SDR index")?,
+                );
+            }
             "--normal" | "--swap" => {
                 live_options = true;
                 if settings.order != Order::Auto {
@@ -77,8 +106,10 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Options, String> 
                 live_options = true;
                 let (flag, channels): (&str, &mut [Tuning]) =
                     if let Some(flag) = arg.strip_suffix("-1090") {
+                        targeted[0] = true;
                         (flag, &mut settings.tuning[..1])
                     } else if let Some(flag) = arg.strip_suffix("-978") {
+                        targeted[1] = true;
                         (flag, &mut settings.tuning[1..])
                     } else {
                         (&arg, &mut settings.tuning)
@@ -125,6 +156,26 @@ pub fn parse(mut args: impl Iterator<Item = String>) -> Result<Options, String> 
             }
         }
     }
+    if let Some(links) = links {
+        settings.links = links;
+    }
+    for (i, used) in targeted.into_iter().enumerate() {
+        if used && !settings.links.indices().contains(&i) {
+            return Err(format!(
+                "Radio option targets the disabled {} MHz link",
+                crate::decode::BANDS[i].mhz()
+            ));
+        }
+    }
+    if let Some(device) = device {
+        if settings.links == Links::Both {
+            return Err("--device requires --1090 or --978".into());
+        }
+        settings.device = device;
+    }
+    if settings.links != Links::Both && settings.order != Order::Auto {
+        return Err("--normal and --swap require both links. Use --device N for one link.".into());
+    }
     if seconds.is_some() && mode == Mode::Off {
         mode = Mode::Demo;
     }
@@ -150,6 +201,8 @@ mod tests {
         let dialog = options("").unwrap();
         let live = options("--live").unwrap();
         assert_eq!(dialog.mode, Mode::Off);
+        assert_eq!(dialog.settings.links, Links::Both);
+        assert_eq!(live.settings.links, Links::Both);
         assert_eq!(dialog.settings.tuning, live.settings.tuning);
         assert!(
             live.settings
@@ -161,6 +214,22 @@ mod tests {
             assert_eq!(options(args).unwrap().mode, Mode::Demo);
         }
         assert_eq!(options("--no-bias").unwrap().mode, Mode::Off);
+    }
+    #[test]
+    fn single_link_for_live_chooser_and_simulation() {
+        for (flag, band) in [("--1090", Band::Es), ("--978", Band::Uat)] {
+            for prefix in ["", "--simulation", "--live", "--check 3", "--benchmark 2"] {
+                let cfg = options(&format!("{prefix} {flag}")).unwrap().settings;
+                assert_eq!(cfg.links, Links::Only(band));
+                assert_eq!(cfg.device, 0);
+            }
+        }
+        let cfg = options("--device 1 --live --no-bias --978 --gain-978 28")
+            .unwrap()
+            .settings;
+        assert_eq!(cfg.device, 1);
+        assert!(!cfg.tuning[1].bias);
+        assert_eq!(cfg.tuning[1].mode, GainMode::Manual);
     }
     #[test]
     fn independent_radio_options() {
@@ -187,6 +256,16 @@ mod tests {
         for args in [
             "--live --simulation",
             "--live --swap --normal",
+            "--1090 --978",
+            "--both --978",
+            "--978 --swap",
+            "--normal --1090",
+            "--live --no-bias-1090 --978",
+            "--1090 --gain-978 20",
+            "--device 0",
+            "--1090 --device -1",
+            "--978 --device 0 --device 1",
+            "--978 --simulation --device 0",
             "--simulation --bias",
             "--check 1 --agc",
             "--check 0",

@@ -358,7 +358,13 @@ impl App {
             r.width() - 4.,
             r.height() - if large { 151. } else { 44. },
         );
-        s.draw(ui, slot, i, &self.display, large);
+        s.draw(
+            ui,
+            slot,
+            i,
+            &self.display,
+            large || self.config.links != Links::Both,
+        );
         if s.texture.is_none() || error.is_some() {
             let msg = error
                 .as_deref()
@@ -425,12 +431,13 @@ impl App {
         }
     }
     pub fn analysis(&mut self, ui: &mut Ui, r: Rect) {
-        let w = (r.width() - 12.) / 2.;
-        for i in 0..2 {
+        let channels = self.config.links.indices();
+        let w = (r.width() + 12.) / channels.len() as f32 - 12.;
+        for (column, &i) in channels.iter().enumerate() {
             self.channel(
                 ui,
                 rect(
-                    r.left() + i as f32 * (w + 12.),
+                    r.left() + column as f32 * (w + 12.),
                     r.top(),
                     w,
                     r.height() - 98.,

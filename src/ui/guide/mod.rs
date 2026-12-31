@@ -186,7 +186,14 @@ impl Guide {
         });
     }
 
-    fn show(&mut self, ui: &mut Ui, r: Rect, traffic: &Traffic, mode: Mode) -> Option<Band> {
+    fn show(
+        &mut self,
+        ui: &mut Ui,
+        r: Rect,
+        traffic: &Traffic,
+        mode: Mode,
+        links: Links,
+    ) -> Option<Band> {
         let side = rect(
             r.left(),
             r.top(),
@@ -246,20 +253,35 @@ impl Guide {
                 Mode::Live => "LIVE",
                 Mode::Off => "OFF",
             };
-            let caption = if example(traffic, band).is_some() {
-                format!("Packet lab  /  {source} {}", band.link())
-            } else {
-                format!("Waiting for {}", band.link())
-            };
             let area = rect((x + 188.).max(tools.center().x - 85.), y, 170., 29.);
-            if button(ui, area, &caption, false) {
-                inspect = Some(band);
-            }
-            if mode != Mode::Off {
+            if example(traffic, band).is_some() {
+                if button(
+                    ui,
+                    area,
+                    &format!("Packet lab  /  {source} {}", band.link()),
+                    false,
+                ) {
+                    inspect = Some(band);
+                }
                 dot(
                     &p,
                     pos2(area.left() + 12., area.center().y),
                     source_color(mode),
+                );
+            } else {
+                let caption = if mode == Mode::Off {
+                    "Receiver stopped".to_owned()
+                } else if links == Links::Both || links == Links::Only(band) {
+                    format!("Waiting for {}", band.link())
+                } else {
+                    format!("{} disabled", band.link())
+                };
+                p.text(
+                    area.center(),
+                    Align2::CENTER_CENTER,
+                    caption,
+                    FontId::proportional(14.),
+                    SOFT,
                 );
             }
         }
@@ -310,7 +332,9 @@ fn example(traffic: &Traffic, band: Band) -> Option<&Packet> {
 impl App {
     pub(super) fn read_guide(&mut self, ui: &mut Ui, r: Rect) {
         let detached = self.guide.detached;
-        let inspect = self.guide.show(ui, r, &self.traffic, self.engine.mode);
+        let inspect = self
+            .guide
+            .show(ui, r, &self.traffic, self.engine.mode, self.config.links);
         if detached != self.guide.detached {
             self.page = if detached {
                 3
@@ -391,7 +415,11 @@ mod tests {
                     },
                     |ctx| {
                         CentralPanel::default().frame(Frame::NONE).show(ctx, |ui| {
-                            assert!(guide.show(ui, r, &traffic, Mode::Off).is_none());
+                            assert!(
+                                guide
+                                    .show(ui, r, &traffic, Mode::Off, Links::Both)
+                                    .is_none()
+                            );
                         });
                     },
                 );
@@ -435,7 +463,7 @@ mod tests {
         };
         let pos = pos2(88., 107.);
         click(&ctx, pos, |ui, r| {
-            guide.show(ui, r, &Traffic::default(), Mode::Off);
+            guide.show(ui, r, &Traffic::default(), Mode::Off, Links::Both);
         });
         assert_eq!(PAGES[guide.index].title, "What error correction buys");
     }

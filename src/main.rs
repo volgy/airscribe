@@ -40,7 +40,9 @@ fn run() -> Result<(), String> {
         check,
     } = cli::parse(args.into_iter())?;
     if mode == Mode::Live {
-        for (band, t) in decode::BANDS.into_iter().zip(settings.tuning) {
+        for &i in settings.links.indices() {
+            let band = decode::BANDS[i];
+            let t = settings.tuning[i];
             eprintln!(
                 "{} MHz  bias {}  {:?} gain  {} ppm",
                 band.mhz(),
@@ -60,13 +62,18 @@ fn run() -> Result<(), String> {
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
         let mut failed = false;
-        for (band, feed) in decode::BANDS.into_iter().zip(&rx.feeds) {
-            let f = feed.lock().unwrap();
+        for &i in settings.links.indices() {
+            let band = decode::BANDS[i];
+            let f = rx.feeds[i].lock().unwrap();
             let s = &f.stats;
+            let source = match (mode, s.device) {
+                (Mode::Demo, _) => "simulation".to_string(),
+                (_, Some(id)) => format!("RTL #{id}"),
+                _ => "starting".to_string(),
+            };
             println!(
-                "{} MHz  {:?}  {:.3} MS/s  {:.1} dBFS  {:.4}% clipped  {} drops  {} candidates  {} valid",
+                "{} MHz  {source}  {:.3} MS/s  {:.1} dBFS  {:.4}% clipped  {} drops  {} candidates  {} valid",
                 band.mhz(),
-                s.device,
                 s.rate,
                 s.level,
                 s.clip,

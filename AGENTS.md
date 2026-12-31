@@ -5,9 +5,9 @@ Keep this file concise and current. Update it alongside changes to lasting proje
 - Airscribe is a native Rust/egui receiver and teaching tool. Keep the path from I/Q samples to decoded aircraft data easy to explore.
 - ADS-B is the surveillance application. Use **1090ES** (1090 MHz) and **UAT** (978 MHz) for the data links in code, UI and documentation.
 - Use [the shared theme](src/ui/theme.rs). Use mint for the logo and 1090ES, blue for UAT, deep yellow for Live and yellow-green for Simulation. Tint link filters and packet selections by link. Give I and Q their own colors on both links (lemon and rose).
-- Keep both receivers independent and concurrent. Keep USB reads and DSP off the UI thread and bound the queues so the display stays responsive.
+- Support either link alone or both concurrently in live and simulation. A single link uses RTL #0 by default and skips probing. Keep USB reads and DSP off the UI thread and bound the queues.
 - Preserve offline simulation through the same DSP and decoders as live reception. Clearly distinguish simulated data from live traffic.
-- Start with the source chooser and no USB access. Keep CLI and dialog defaults shared. Live defaults to bias on for both SAWbird paths and per-channel Airscribe AGC. Preserve `--no-bias` and per-channel controls. See [hardware setup](README.md#run).
+- Start with the source chooser and no USB access. Share CLI and dialog defaults (both links, bias on for live, Airscribe AGC). Preserve `--no-bias` and per-channel controls. See [hardware setup](README.md#run).
 - Keep Field Guide prose in the [Markdown chapters](docs/index.md) shared by GitHub and the offline reader. Keep interactive figures aligned with the [static plots](README.md#editing-the-field-guide).
 - Packaging is deferred. The application ID is `com.volgy.airscribe`.
 - Airscribe uses `GPL-3.0-only`. Preserve third-party license notices when distributing assets.
